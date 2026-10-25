@@ -256,9 +256,10 @@
 .modalDescription {
   font-size: 16px;
   display: -webkit-box;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
-  word-wrap: break-word;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .progress-container {
@@ -361,7 +362,7 @@
 }
 
 .user-story {
-  background-color: blue;
+ background-color: #7B3ACF;
   color: white;
   border-radius: 8px;
   padding: 5px 10px;
@@ -728,6 +729,13 @@ textarea {
 
 .creator-name {
   color: #2a3647;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  width: 150px;
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 
 .creator-action {
