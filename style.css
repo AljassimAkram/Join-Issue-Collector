@@ -3,11 +3,21 @@
   margin: 0;
   font-family: inter;
 }
-
 body {
   flex-direction: column;
   background-color: #f6f7f8;
 }
+
+section {
+  width: 100%;
+  max-width: 1440px;
+  min-height: 100vh;
+  margin: 0 auto;
+  position: relative;
+  background-color: #f6f7f8;
+}
+
+
 
 a {
   text-decoration: none;
@@ -18,9 +28,7 @@ a {
 }
 
 #main-container {
-  /* margin: 0 auto; Mihael */
   width: 100%;
-  /* Mihael */
   position: relative;
   overflow-x: hidden;
 }

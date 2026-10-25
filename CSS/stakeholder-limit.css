@@ -10,219 +10,127 @@ body {
 }
 
 body {
+  min-height: 100vh;
   font-family: Arial, Helvetica, sans-serif;
-  background-color: #dddddd;
+  background-color: #f8f9fa;
   color: #2a3647;
-
-  padding: 28px 10px;
 }
-
-
-/* ==================================================
-   PAGE
-================================================== */
 
 .limit-page {
   position: relative;
-
   width: 100%;
-  max-width: 900px;
-  min-height: 640px;
-
-  margin: 0 auto;
-
+  max-width: 1440px;
+  min-height: 100vh;
   background-color: #f8f9fa;
 }
 
-
-/* ==================================================
-   LOGO
-================================================== */
-
 .logo-link {
   position: absolute;
-
-  top: 18px;
-  left: 28px;
-
+  top: 20px;
+  left: 30px;
   display: block;
-
   z-index: 5;
 }
 
 .join-logo {
-  width: 38px;
+  width: 50px;
   height: auto;
-
   display: block;
 }
 
-
-/* ==================================================
-   BACK
-================================================== */
-
 .back-button {
   position: absolute;
-
-  top: 52px;
-  left: 102px;
-
+  top: 90px;
+  left: 120px;
   color: #2a3647;
-
   font-size: 26px;
+  font-weight: 400;
   line-height: 1;
-
   text-decoration: none;
+  transition: color 0.15s ease;
 }
 
 .back-button:hover {
-  color: #29abe2;
+  color: #168fc4;
 }
-
-
-/* ==================================================
-   COUNTER
-================================================== */
 
 .request-counter {
   position: absolute;
-
-  top: 57px;
-  right: 100px;
-
+  top: 90px;
+  right: 90px;
   display: flex;
   align-items: center;
-
   gap: 5px;
-
   color: #ff4d2f;
-
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .request-counter strong {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
 }
 
 .request-counter span {
+  font-size: 16px;
   font-weight: 400;
 }
 
-
-/* ==================================================
-   TITLE
-================================================== */
-
 .limit-page > h1 {
   margin: 0;
-
-  padding-top: 112px;
-
+  padding-top: 145px;
   text-align: center;
-
   color: #2a3647;
-
-  font-size: 42px;
+  font-size: 46px;
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.1;
 }
 
-
-/* ==================================================
-   CONTENT
-================================================== */
-
 .limit-content {
-  width: 605px;
-
-  margin: 38px auto 0;
-
+  width: 760px;
+  margin: 55px auto 0;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-
-  gap: 55px;
+  gap: 70px;
 }
 
-
-/* ==================================================
-   TEXT
-================================================== */
-
 .limit-text {
-  width: 315px;
-
+  width: 430px;
   flex-shrink: 0;
 }
 
-
-/* ==================================================
-   WARNING
-================================================== */
-
 .limit-warning {
   width: 100%;
-
-  margin-bottom: 16px;
-
-  padding: 10px 16px;
-
+  margin-bottom: 22px;
+  padding: 13px 18px;
   background-color: #ffe3e3;
-
   border-radius: 6px;
-
-  color: #53627a;
-
+  color: #2a3647;
   text-align: center;
-
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
 }
 
-
-/* ==================================================
-   DESCRIPTION
-================================================== */
-
 .limit-text p {
   margin: 0;
-
-  color: #53627a;
-
-  font-size: 16px;
-  line-height: 1.25;
+  color: #2a3647;
+  font-size: 18px;
+  line-height: 1.35;
 }
 
-
-/* ==================================================
-   BUTTON
-================================================== */
-
 .send-email-button {
-  min-height: 38px;
-
-  margin-top: 31px;
-
-  padding: 0 13px;
-
+  min-height: 42px;
+  margin-top: 32px;
+  padding: 0 16px;
   display: inline-flex;
   justify-content: center;
   align-items: center;
-
   gap: 4px;
-
   background-color: #168fc4;
-
   border-radius: 5px;
-
   color: #ffffff;
-
-  font-size: 16px;
-
+  font-size: 18px;
   text-decoration: none;
-
   transition:
     background-color 0.15s ease,
     box-shadow 0.15s ease;
@@ -230,7 +138,6 @@ body {
 
 .send-email-button:hover {
   background-color: #29abe2;
-
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
 }
 
@@ -238,53 +145,33 @@ body {
   font-size: 14px;
 }
 
-
-/* ==================================================
-   IMAGE
-================================================== */
-
 .limit-image {
-  width: 235px;
-
+  width: 270px;
   display: flex;
   justify-content: center;
   align-items: center;
-
   flex-shrink: 0;
 }
 
 .limit-image img {
-  width: 235px;
+  width: 270px;
   height: auto;
-
   display: block;
-
   object-fit: contain;
 }
 
-
-/* ==================================================
-   FOOTER
-================================================== */
-
 footer {
   position: absolute;
-
-  bottom: 29px;
+  bottom: 25px;
   left: 50%;
-
   transform: translateX(-50%);
-
   display: flex;
-
-  gap: 22px;
+  gap: 24px;
 }
 
 footer a {
   color: #777777;
-
   font-size: 14px;
-
   text-decoration: none;
 }
 
@@ -292,48 +179,20 @@ footer a:hover {
   color: #29abe2;
 }
 
-
-/* ==================================================
-   MOBILE
-================================================== */
-
 @media (max-width: 600px) {
-
   body {
-    padding: 0;
-
     background-color: #f8f9fa;
   }
-
-
-  /* =========================
-     PAGE
-  ========================= */
 
   .limit-page {
-    width: 100%;
-    max-width: none;
     min-height: 100dvh;
-
+    padding: 155px 15px 18px;
     display: flex;
     flex-direction: column;
-    align-items: stretch;
-
-    padding:
-      145px
-      15px
-      18px;
-
-    background-color: #f8f9fa;
   }
 
-
-  /* =========================
-     LOGO
-  ========================= */
-
   .logo-link {
-    top: 25px;
+    top: 20px;
     left: 15px;
   }
 
@@ -341,129 +200,61 @@ footer a:hover {
     width: 55px;
   }
 
-
-  /* =========================
-     TITLE
-  ========================= */
-
-  .limit-page > h1 {
-    order: 1;
-
-    margin: 0;
-    padding: 0;
-
-    text-align: left;
-
-    font-size: 36px;
-    font-weight: 700;
-    line-height: 1;
-
-    color: #2a3647;
-  }
-
-
-  /* =========================
-     BACK
-  ========================= */
-
   .back-button {
-    top: 150px;
-    right: 18px;
-    left: auto;
-
-    color: #168fc4;
-
-    font-size: 29px;
-
-    z-index: 4;
+    top: 95px;
+    left: 20px;
+    right: auto;
+    font-size: 28px;
   }
-
-
-  /* =========================
-     COUNTER
-  ========================= */
 
   .request-counter {
-    position: static;
-
-    order: 2;
-
-    width: 100%;
-
-    margin-top: 8px;
-
-    display: flex;
-    justify-content: flex-start;
-    align-items: center;
-
-    gap: 5px;
-
-    color: #ff4d2f;
+    top: 95px;
+    right: 15px;
+    font-size: 14px;
   }
 
-  .request-counter strong {
-    font-size: 16px;
-  }
-
+  .request-counter strong,
   .request-counter span {
     font-size: 14px;
   }
 
-
-  /* =========================
-     CONTENT
-  ========================= */
+  .limit-page > h1 {
+    order: 1;
+    margin: 0;
+    padding: 0;
+    text-align: left;
+    font-size: 36px;
+    line-height: 1;
+  }
 
   .limit-content {
-    order: 3;
-
+    order: 2;
     width: 100%;
-
-    margin: 22px 0 0;
-
+    margin: 30px 0 0;
     padding: 0;
-
     display: flex;
     flex-direction: column;
     align-items: stretch;
-
     gap: 0;
   }
 
   .limit-text {
+    width: 100%;
     display: contents;
   }
 
-
-  /* =========================
-     WARNING
-  ========================= */
-
   .limit-warning {
     order: 1;
-
     width: 100%;
-
     margin: 0 0 20px;
-
     padding: 10px 12px;
-
-    border-radius: 6px;
-
     font-size: 14px;
     line-height: 1.2;
   }
 
-
-  /* =========================
-     IMAGE
-  ========================= */
-
   .limit-image {
     order: 2;
-
     width: 220px;
-
     margin: 0 auto 24px;
   }
 
@@ -472,48 +263,24 @@ footer a:hover {
     height: auto;
   }
 
-
-  /* =========================
-     DESCRIPTION
-  ========================= */
-
   .limit-text p {
     order: 3;
-
     width: 100%;
-
     margin: 0;
-
-    color: #53627a;
-
     font-size: 14px;
     line-height: 1.2;
   }
 
-
-  /* =========================
-     BUTTON
-  ========================= */
-
   .send-email-button {
     order: 4;
-
     align-self: center;
-
     width: auto;
     min-width: 133px;
     min-height: 41px;
-
     margin-top: 36px;
-
     padding: 0 18px;
-
     background-color: #2a3647;
-
     border-radius: 6px;
-
-    color: white;
-
     font-size: 14px;
   }
 
@@ -521,34 +288,20 @@ footer a:hover {
     display: none;
   }
 
-
-  /* =========================
-     FOOTER
-  ========================= */
-
   footer {
     position: static;
-
-    order: 4;
-
+    order: 3;
     width: 100%;
-
     margin-top: auto;
-
     padding-top: 30px;
-
     display: flex;
     justify-content: center;
     align-items: center;
-
     gap: 27px;
-
     transform: none;
   }
 
   footer a {
-    color: #777777;
-
     font-size: 14px;
   }
 }

@@ -12,73 +12,44 @@ body {
 body {
   margin: 0;
   padding: 0;
-
   min-height: 100vh;
-
   font-family: Arial, Helvetica, sans-serif;
-
   background-color: #f8f9fa;
   color: #2a3647;
 }
 
-
-/* ==================================================
-   PAGE
-================================================== */
-
 .stakeholder-page {
   position: relative;
-
   width: 100%;
+  max-width: 1440px;
   min-height: 100vh;
-
-  margin: 0;
-
+  margin: 0 auto;
   background-color: #f8f9fa;
 }
 
-
-/* ==================================================
-   LOGO
-================================================== */
-
 .logo-link {
   position: absolute;
-
-  top: 18px;
-  left: 28px;
-
+  top: 20px;
+  left: 30px;
   display: block;
-
   z-index: 5;
 }
 
 .join-logo {
-  width: 38px;
+  width: 50px;
   height: auto;
-
   display: block;
 }
 
-
-/* ==================================================
-   BACK ARROW
-================================================== */
-
 .back-button {
   position: absolute;
-
-  top: 52px;
-  left: 125px;
-
+  top: 90px;
+  left: 120px;
   color: #2a3647;
-
   font-size: 26px;
   font-weight: 400;
   line-height: 1;
-
   text-decoration: none;
-
   transition: color 0.15s ease;
 }
 
@@ -86,24 +57,14 @@ body {
   color: #29abe2;
 }
 
-
-/* ==================================================
-   REQUEST COUNTER
-================================================== */
-
 .request-counter {
   position: absolute;
-
-  top: 57px;
-  right: 125px;
-
+  top: 90px;
+  right: 90px;
   display: flex;
   align-items: center;
-
   gap: 5px;
-
   color: #168fc4;
-
   font-size: 16px;
 }
 
@@ -114,61 +75,37 @@ body {
 
 .request-counter span {
   font-weight: 400;
+  font-size: 16px;
 }
-
-
-/* ==================================================
-   TITLE
-================================================== */
 
 .stakeholder-page > h1 {
   margin: 0;
-
-  padding-top: 112px;
-
+  padding-top: 145px;
   text-align: center;
-
   color: #2a3647;
-
   font-size: 45px;
   font-weight: 700;
   line-height: 1;
 }
 
-
-/* ==================================================
-   CONTENT
-================================================== */
-
 .stakeholder-content {
   width: 100%;
   max-width: 800px;
-
   margin: 50px auto;
-
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-
   gap: 55px;
 }
 
-
-/* ==================================================
-   TEXT
-================================================== */
-
 .stakeholder-text {
   width: 55%;
-
   flex-shrink: 0;
 }
 
 .stakeholder-text h2 {
   margin: 0 0 26px;
-
   color: #3f5575;
-
   font-size: 24px;
   font-weight: 400;
   line-height: 1.25;
@@ -176,70 +113,26 @@ body {
 
 .stakeholder-text p {
   margin: 0 0 10px;
-
   color: #53627a;
-
   font-size: 18px;
   font-weight: 400;
   line-height: 1.25;
 }
 
-
-/* ==================================================
-   ISSUE EMAIL
-================================================== */
-
-.issue-email-box {
-  margin-top: 22px;
-  margin-bottom: 18px;
-
-  display: flex;
-  flex-direction: column;
-
-  gap: 4px;
-}
-
-.issue-email-box span {
-  color: #68707a;
-
-  font-size: 18px;
-}
-
-.issue-email-box strong {
-  color: #2a3647;
-
-  font-size: 18px;
-}
-
-
-/* ==================================================
-   CREATE REQUEST BUTTON
-================================================== */
-
 .create-request-button {
   min-height: 38px;
-
   margin-top: 33px;
-
   padding: 0 13px;
-
   display: inline-flex;
   justify-content: center;
   align-items: center;
-
   gap: 4px;
-
   color: #ffffff;
-
   background-color: #168fc4;
-
   border-radius: 5px;
-
   font-size: 18px;
   font-weight: 400;
-
   text-decoration: none;
-
   transition:
     background-color 0.15s ease,
     box-shadow 0.15s ease;
@@ -247,7 +140,6 @@ body {
 
 .create-request-button:hover {
   background-color: #29abe2;
-
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
 }
 
@@ -255,55 +147,34 @@ body {
   font-size: 18px;
 }
 
-
-/* ==================================================
-   ILLUSTRATION
-================================================== */
-
 .stakeholder-image {
   width: 235px;
-
   margin-top: -3px;
-
   display: flex;
   justify-content: center;
   align-items: center;
-
   flex-shrink: 0;
 }
 
 .stakeholder-image img {
   width: 100%;
   height: auto;
-
   display: block;
-
   object-fit: contain;
 }
 
-
-/* ==================================================
-   FOOTER
-================================================== */
-
 footer {
   position: absolute;
-
   bottom: 29px;
   left: 50%;
-
   transform: translateX(-50%);
-
   display: flex;
-
   gap: 22px;
 }
 
 footer a {
   color: #777777;
-
   font-size: 14px;
-
   text-decoration: none;
 }
 
@@ -311,63 +182,34 @@ footer a:hover {
   color: #29abe2;
 }
 
-
-/* ==================================================
-   TABLET
-================================================== */
-
 @media (max-width: 850px) {
-
   .request-counter {
     right: 30px;
   }
 
   .stakeholder-content {
     width: calc(100% - 60px);
-
     gap: 30px;
   }
 }
 
-
-/* ==================================================
-   MOBILE
-================================================== */
-
 @media (max-width: 600px) {
-
   body {
     background-color: #f8f9fa;
   }
 
-
-  /* =========================
-     PAGE
-  ========================= */
-
   .stakeholder-page {
     width: 100%;
     min-height: 100dvh;
-
     display: flex;
     flex-direction: column;
     align-items: stretch;
-
-    padding:
-      145px
-      15px
-      18px;
-
+    padding: 155px 15px 18px;
     background-color: #f8f9fa;
   }
 
-
-  /* =========================
-     LOGO
-  ========================= */
-
   .logo-link {
-    top: 25px;
+    top: 20px;
     left: 15px;
   }
 
@@ -376,140 +218,70 @@ footer a:hover {
     height: auto;
   }
 
-
-  /* =========================
-     TITLE
-  ========================= */
-
-  .stakeholder-page > h1 {
-    order: 1;
-
-    margin: 0;
-    padding: 0;
-
-    text-align: left;
-
-    color: #2a3647;
-
-    font-size: 36px;
-    font-weight: 700;
-    line-height: 1;
-  }
-
-
-  /* =========================
-     BACK ARROW
-  ========================= */
-
   .back-button {
-    top: 150px;
-    right: 18px;
-    left: auto;
-
+    top: 95px;
+    left: 20px;
+    right: auto;
     color: #168fc4;
-
-    font-size: 29px;
-
+    font-size: 28px;
     z-index: 4;
   }
 
-
-  /* =========================
-     COUNTER
-  ========================= */
-
   .request-counter {
-    position: static;
-
-    order: 2;
-
-    width: 100%;
-
-    margin-top: 8px;
-
-    display: flex;
-    justify-content: flex-start;
-    align-items: center;
-
-    gap: 5px;
-
-    color: #168fc4;
-
+    top: 95px;
+    right: 15px;
     font-size: 14px;
   }
 
   .request-counter strong {
-    font-size: 16px;
+    font-size: 14px;
   }
 
   .request-counter span {
     font-size: 14px;
   }
 
-
-  /* =========================
-     CONTENT
-  ========================= */
+  .stakeholder-page > h1 {
+    order: 1;
+    margin: 0;
+    padding: 0;
+    text-align: left;
+    color: #2a3647;
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1;
+  }
 
   .stakeholder-content {
-    order: 3;
-
+    order: 2;
     width: 100%;
     max-width: none;
-
-    margin: 20px 0 0;
-
+    margin: 30px 0 0;
     padding: 0;
-
     display: flex;
     flex-direction: column;
     align-items: stretch;
-
     gap: 0;
   }
-
-
-  /*
-    Dadurch können h2, p und Button
-    direkt innerhalb von stakeholder-content
-    angeordnet werden.
-  */
 
   .stakeholder-text {
     display: contents;
   }
 
-
-  /* =========================
-     HEADLINE
-  ========================= */
-
   .stakeholder-text h2 {
     order: 1;
-
     width: 100%;
-
     margin: 0 0 18px;
-
     color: #3f5575;
-
     font-size: 20px;
     font-weight: 400;
     line-height: 1.15;
   }
 
-
-  /* =========================
-     IMAGE
-  ========================= */
-
   .stakeholder-image {
     order: 2;
-
     width: 220px;
-
     margin: 0 auto 22px;
-
     display: flex;
     justify-content: center;
     align-items: center;
@@ -520,21 +292,12 @@ footer a:hover {
     height: auto;
   }
 
-
-  /* =========================
-     TEXT
-  ========================= */
-
   .stakeholder-text p {
     width: 100%;
-
     margin: 0 0 8px;
-
     color: #53627a;
-
     font-size: 14px;
     line-height: 1.15;
-
     text-align: left;
   }
 
@@ -544,44 +307,20 @@ footer a:hover {
 
   .stakeholder-text p:nth-of-type(2) {
     order: 4;
-
     margin-bottom: 0;
   }
 
-
-  /* =========================
-     EMAIL BOX
-     Nicht im Mobile-Zielbild
-  ========================= */
-
-  .issue-email-box {
-    display: none;
-  }
-
-
-  /* =========================
-     BUTTON
-  ========================= */
-
   .create-request-button {
     order: 5;
-
     align-self: center;
-
     width: auto;
     min-width: 133px;
     min-height: 41px;
-
     margin-top: 36px;
-
     padding: 0 18px;
-
     background-color: #2a3647;
-
     border-radius: 6px;
-
     color: #ffffff;
-
     font-size: 14px;
   }
 
@@ -589,34 +328,21 @@ footer a:hover {
     display: none;
   }
 
-
-  /* =========================
-     FOOTER
-  ========================= */
-
   footer {
     position: static;
-
-    order: 4;
-
+    order: 3;
     width: 100%;
-
     display: flex;
     justify-content: center;
     align-items: center;
-
     gap: 27px;
-
     margin-top: auto;
-
     padding-top: 30px;
-
     transform: none;
   }
 
   footer a {
     color: #777777;
-
     font-size: 14px;
   }
 }

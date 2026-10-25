@@ -48,7 +48,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const ai = $json.output || $json;\nconst email = $('Extract Email Data').first().json;\n\nreturn [{\n  json: {\n    id: `task-${Date.now()}`,\n    title: ai.title || email.subject || \"New Issue\",\n    description:\n      `${email.body}\\n\\nDieses Ticket wurde KI-generiert.`,\n    dueDate: ai.deadline || \"\",\n    priority: ai.priority || \"medium\",\n    category: ai.category || \"technical task\",\n    issueType: ai.category || \"technical task\",\n    subtasks: [],\n    completedSubtasks: 0,\n    totalSubtasks: 0,\n    assignedUsers: [],\n    creator: email.sender,\n    creatorType: \"external\",\n    aiGenerated: true,\n    status: \"triage\"\n  }\n}];"
+        "jsCode": "const ai = $json.output || $json;\nconst email = $('Daily Limit Reached?').first().json;\n\nreturn [{\n  json: {\n    id: `task-${Date.now()}`,\n    title: ai.title || email.subject || \"New Issue\",\n    description:\n      `${email.body}\\n\\nDieses Ticket wurde KI-generiert.`,\n    dueDate: ai.deadline || \"\",\n    priority: ai.priority || \"medium\",\n    category: ai.category || \"technical task\",\n    issueType: ai.category || \"technical task\",\n    subtasks: [],\n    completedSubtasks: 0,\n    totalSubtasks: 0,\n    assignedUsers: [],\n    creator: email.sender,\n    creatorType: \"external\",\n    aiGenerated: true,\n    status: \"triage\"\n  }\n}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -106,30 +106,6 @@
     },
     {
       "parameters": {
-        "operation": "addLabels",
-        "messageId": "={{ $('Extract Email Data').first().json.messageId }}",
-        "labelIds": [
-          "Label_2901071397397103598"
-        ]
-      },
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.2,
-      "position": [
-        1072,
-        192
-      ],
-      "id": "9a2fca74-6918-4b8b-ab41-d5d20e8ed504",
-      "name": "Mark Email as zu bearbeiten",
-      "webhookId": "870b6a6f-c23e-4472-8784-461120378fe3",
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "P5wbmK6weyOvguSp",
-          "name": "Gmail account"
-        }
-      }
-    },
-    {
-      "parameters": {
         "sendTo": "={{ $('Extract Email Data').first().json.sender.match(/<([^>]+)>/)?.[1] || $('Extract Email Data').first().json.sender }}",
         "subject": "Join Issue Collector – Request received",
         "emailType": "text",
@@ -167,7 +143,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const data = $getWorkflowStaticData('global');\n\nconst today = $now\n  .setZone('Europe/Berlin')\n  .toFormat('yyyy-MM-dd');\n\nif (data.date !== today) {\n  data.date = today;\n  data.count = 0;\n}\n\nconst count = Number(data.count || 0);\n\nreturn $input.all().map((item) => ({\n  json: {\n    ...item.json,\n    dailyCount: count,\n    limitReached: count >= 10\n  }\n}));"
+        "jsCode": "const firebaseData = $('HTTP Request1').first().json;\nconst requestData = $('Code in JavaScript').first().json;\n\nconst count = Number(firebaseData?.count || 0);\n\nreturn [\n  {\n    json: {\n      ...requestData,\n      dailyCount: count,\n      limitReached: count >= 10\n    }\n  }\n];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -224,7 +200,7 @@
             },
             {
               "name": "category",
-              "description": "Klassifiziere die E-Mail genau als einen dieser Werte: technical task, user story, feature, bug request.",
+              "description": "Gib ausschließlich exakt einen dieser Werte zurück: \"User Story\" oder \"Technical Task\"  Beachte exakt Groß- und Kleinschreibung.",
               "required": true
             },
             {
@@ -252,7 +228,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const data = $getWorkflowStaticData('global');\n\nconst today = $now\n  .setZone('Europe/Berlin')\n  .toFormat('yyyy-MM-dd');\n\nif (data.date !== today) {\n  data.date = today;\n  data.count = 0;\n}\n\ndata.count = Number(data.count || 0) + 1;\n\nreturn [{\n  json: {\n    dailyCount: data.count\n  }\n}];"
+        "jsCode": "const firebaseData = $('HTTP Request1').first().json;\n\nconst currentCount = Number(firebaseData?.count || 0);\nconst newCount = currentCount + 1;\n\nconst today = $now\n  .setZone('Europe/Berlin')\n  .toFormat('yyyy-MM-dd');\n\nreturn [\n  {\n    json: {\n      date: today,\n      dailyCount: newCount\n    }\n  }\n];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -265,7 +241,7 @@
     },
     {
       "parameters": {
-        "sendTo": "={{ $('Extract Email Data').first().json.sender.match(/<([^>]+)>/)?.[1] || $('Extract Email Data').first().json.sender }}",
+        "sendTo": "={{ $('Code in JavaScript').first().json.email }}",
         "subject": "Join Issue Collector – Ticket created",
         "emailType": "text",
         "message": "=Hello,  thank you for your request.  Your ticket was successfully created and added to the Triage column.  Title: {{ $('Create Join Task').first().json.title }} Priority: {{ $('Create Join Task').first().json.priority }} Category: {{ $('Create Join Task').first().json.category }}  Best regards Join Team",
@@ -274,7 +250,7 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        1824,
+        2048,
         0
       ],
       "id": "93a1715d-90ca-4f19-aa97-4b37c407cb6b",
@@ -322,8 +298,8 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        2048,
-        0
+        2496,
+        -144
       ],
       "id": "466f0e0f-1a96-4226-b33e-193bef66c799",
       "name": "Mark Email as erledigt",
@@ -346,36 +322,12 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        2272,
+        2720,
         0
       ],
       "id": "6ef277a2-7f94-448d-b460-421dc268589e",
       "name": "Remove from Inbox",
       "webhookId": "17913493-0041-4dcb-8b9b-82362649d888",
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "P5wbmK6weyOvguSp",
-          "name": "Gmail account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "operation": "removeLabels",
-        "messageId": "={{ $('Extract Email Data').first().json.messageId }}",
-        "labelIds": [
-          "INBOX"
-        ]
-      },
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.2,
-      "position": [
-        1280,
-        192
-      ],
-      "id": "84a778d9-b061-4011-b1a5-78e692a1527a",
-      "name": "Remove Error Mail from Inbox",
-      "webhookId": "efab976a-2db4-49f3-b93f-341581bad082",
       "credentials": {
         "gmailOAuth2": {
           "id": "P5wbmK6weyOvguSp",
@@ -416,6 +368,148 @@
       "id": "6602f9ec-9ef7-487a-8539-1092f25d4138",
       "name": "Send Status Change Email",
       "webhookId": "c15c88c2-73df-42d3-8407-38dba2c9995b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "P5wbmK6weyOvguSp",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "join-request",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        496,
+        -624
+      ],
+      "id": "78d7317f-5f0f-4087-a658-87cb99ce45c2",
+      "name": "Webhook",
+      "webhookId": "d1a0234f-75a6-4385-988d-06bbc0658a4f"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nreturn items.map((item) => {\n  const body = item.json.body || {};\n\n  return {\n    json: {\n      name: body.name || \"\",\n      email: body.email || \"\",\n      sender: body.sender || \"\",\n      subject: body.subject || \"\",\n      body: body.body || \"\",\n    },\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        128,
+        -400
+      ],
+      "id": "5d597ee5-3f76-4c46-bbb3-506f46b19178",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://join-aj-default-rtdb.europe-west1.firebasedatabase.app/issueCollectorUsage/{{ $('Code in JavaScript').first().json.email.replace(/\\./g, '_') }}/{{ $now.setZone('Europe/Berlin').toFormat('yyyy-MM-dd') }}.json",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"count\": {{ $json.dailyCount }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1824,
+        0
+      ],
+      "id": "9212ae89-8181-4b5a-ba90-f6c9a9452218",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "fcbfb42c-6fb8-46f7-a395-b371bbe2c6c3",
+              "leftValue": "={{ $('Extract Email Data').isExecuted }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2272,
+        0
+      ],
+      "id": "04133d59-5c3d-49d0-b5d8-3458d9d99946",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "url": "=https://join-aj-default-rtdb.europe-west1.firebasedatabase.app/issueCollectorUsage/{{ $('Code in JavaScript').first().json.email.replace(/\\./g, '_') }}/{{ $now.setZone('Europe/Berlin').toFormat('yyyy-MM-dd') }}.json",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        352,
+        -400
+      ],
+      "id": "d409e2f8-3f09-4a1a-84e3-2bdfd55c97a5",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "operation": "removeLabels",
+        "messageId": "={{ $('Extract Email Data').first().json.messageId }}",
+        "labelIds": [
+          "INBOX"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1280,
+        192
+      ],
+      "id": "84a778d9-b061-4011-b1a5-78e692a1527a",
+      "name": "Remove Error Mail from Inbox",
+      "webhookId": "efab976a-2db4-49f3-b93f-341581bad082",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "P5wbmK6weyOvguSp",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('Extract Email Data').first().json.messageId }}",
+        "labelIds": [
+          "Label_2901071397397103598"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1072,
+        192
+      ],
+      "id": "9a2fca74-6918-4b8b-ab41-d5d20e8ed504",
+      "name": "Mark Email as zu bearbeiten",
+      "webhookId": "870b6a6f-c23e-4472-8784-461120378fe3",
       "credentials": {
         "gmailOAuth2": {
           "id": "P5wbmK6weyOvguSp",
@@ -486,17 +580,6 @@
         [
           {
             "node": "Increase Daily Count",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Mark Email as zu bearbeiten": {
-      "main": [
-        [
-          {
-            "node": "Remove Error Mail from Inbox",
             "type": "main",
             "index": 0
           }
@@ -576,7 +659,7 @@
       "main": [
         [
           {
-            "node": "Send Confirmation Email",
+            "node": "HTTP Request",
             "type": "main",
             "index": 0
           }
@@ -592,7 +675,7 @@
       "main": [
         [
           {
-            "node": "Mark Email as erledigt",
+            "node": "If",
             "type": "main",
             "index": 0
           }
@@ -620,6 +703,72 @@
           }
         ]
       ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Send Confirmation Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Mark Email as erledigt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Check Daily Limit1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Email as zu bearbeiten": {
+      "main": [
+        [
+          {
+            "node": "Remove Error Mail from Inbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": true,
@@ -628,7 +777,7 @@
     "binaryMode": "separate",
     "availableInMCP": false
   },
-  "versionId": "dcefff79-22ce-4ade-88d3-b6222acdb00d",
+  "versionId": "54cba922-9a40-4a02-8c76-787fe53402cd",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "59da82d2b0941e715b77408769fe3a4a57a0c6cbb4d6ee210d7f4c19ef2e33f8"

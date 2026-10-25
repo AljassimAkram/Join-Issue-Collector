@@ -102,13 +102,6 @@ return "Ungültiges Datum";
 } return `${day}/${month}/${year}`;
 }
 
-/** Returns priority icon for a given priority text. @param {string} priorityText - Priority level. @returns {string} - Icon path. */
-function getPriorityIcon(priorityText) { switch (priorityText.toLowerCase()) { case "low": return "../Assets/prio_low.png";
-case "medium": return "../Assets/prio_medium_orang.png";
-case "urgent": return "../Assets/prio_urgent.png";
-default: return "";
-} }
-
 /** Formats priority display with text and icon. @param {string} priorityText - Priority level. @returns {string} - HTML string. */
 function formatPriority(priorityText) { const priorityIcon = getPriorityIcon(priorityText);
 return `<span class="priority-text">${priorityText}</span> <img src="${priorityIcon}" alt="${priorityText} Priority Icon" class="priority-icon">`;

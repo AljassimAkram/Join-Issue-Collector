@@ -4,5 +4,10 @@ document.getElementById("ar-overlay").classList.toggle('ar-overlay-closed');
 }
 
 /** Loggt den Benutzer aus, indem alle Daten aus dem lokalen Speicher entfernt werden. Diese Funktion entfernt alle gespeicherten Benutzerdaten, die im lokalen Speicher abgelegt sind, um den Benutzer abzumelden. */
-function logOut() { localStorage.clear();
+/**
+ * Logs the user out without deleting the stakeholder email.
+ */
+function logOut() {
+  localStorage.removeItem("currentUser");
+  localStorage.removeItem("loggedInUser");
 }

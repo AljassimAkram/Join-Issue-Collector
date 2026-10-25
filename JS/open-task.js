@@ -85,10 +85,6 @@ break;
 } } closeTaskModal();
 }
 
-/** Dokumentiert die Funktion closeTaskModal. */
-function closeTaskModal() { document.getElementById("taskModal").style.display = "none";
-}
-
 /** Handles responsive button display. */
 function addButton() { const headerBoard = document.getElementById("sectionBoard");
 const headerBoardPlus = document.getElementById("sectionBoardPlus");
@@ -186,11 +182,6 @@ refreshUII(columns[currentColumnIndex], columns[targetColumnIndex]);
 function findCurrentColumnIndex(columns, taskId) { return columns.findIndex((column) => { const columnTasks = JSON.parse(localStorage.getItem(column)) || [];
 return columnTasks.some((t) => t.id === taskId);
 });
-}
-
-/** Dokumentiert die Funktion calculateTargetColumnIndex. */
-function calculateTargetColumnIndex(currentIndex, direction, totalColumns) { let targetIndex = direction === "previous" ? currentIndex - 1 : currentIndex + 1;
-return targetIndex < 0 || targetIndex >= totalColumns ? null : targetIndex;
 }
 
 /** Moves a task between columns. @param {string} taskId - Task ID. @param {Object} task - Task object. @param {string} currentColumn - Source column ID. @param {string} targetColumn - Destination column ID. */

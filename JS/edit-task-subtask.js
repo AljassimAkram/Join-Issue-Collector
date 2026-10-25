@@ -159,8 +159,3 @@ showErrorMessage( container, id === "editTitle" ? "Bitte fügen Sie einen Titel 
 } });
 return isValid;
 }
-
-/** Removes validation error messages. @param {HTMLElement} container - Target container. */
-function removeError(container) { const error = container.querySelector(".error-message");
-if (error) error.remove();
-}

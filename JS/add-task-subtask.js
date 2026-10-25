@@ -31,12 +31,6 @@ function addSubtask() {
   toggleButtonVisibility();
 }
 
-/** Setzt die Eingabe für eine Unteraufgabe zurück und blendet die Schaltflächen aus. */
-function cancelSubtask() {
-  document.getElementById("newSubtask").value = "";
-  toggleButtonVisibility();
-}
-
 /** Rendert alle Unteraufgaben und zeigt sie im entsprechenden Container an. */
 function renderSubtasks() {
   const subtaskContainer = document.getElementById("subtaskLabels");

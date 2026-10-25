@@ -319,3 +319,16 @@ function startWelcomeAnimation() {
   animation.style.display = "flex";
 }
 window.addEventListener("load", startWelcomeAnimation);
+
+/**
+ * Resets the last request email on a fresh start.
+ * @returns {void}
+ */
+function resetIssueCollectorEmail() {
+  localStorage.removeItem("issueCollectorEmail");
+}
+
+document.addEventListener(
+  "DOMContentLoaded",
+  resetIssueCollectorEmail
+);

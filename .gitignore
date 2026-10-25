@@ -5,6 +5,7 @@
 .env
 .env.*
 !.env.example
+*.local
 
 # Credentials / private keys
 credentials.json
@@ -24,3 +25,4 @@ node_modules/
 
 # IDE
 .idea/
+.vscode/
