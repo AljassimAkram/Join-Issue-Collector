@@ -41,13 +41,45 @@ return false;
 return true;
 } }
 
-/** Erstellt ein neues Benutzerobjekt und sendet es an den Server. */
-function addUser() { const newUser = { name: userName.value, email: email.value, password: password.value, phone: "", color: colors[Object.keys(loadedContacts).length % colors.length], };
-postUser(newUser);
-email.value = "";
-password.value = "";
-userName.value = "";
-repeatPassword.value = "";
+/**
+ * Registers a new user and handles registration errors.
+ * @returns {Promise<void>}
+ */
+async function addUser() {
+  try {
+    await registerFirebaseUser(userName.value.trim(), email.value.trim(), password.value);
+    clearSignupFields();
+    signUpMsg();
+  } catch (error) {
+    console.error("Registration failed:", error);
+    alert("Registration failed: " + error.message);
+  }
+}
+
+/**
+ * Creates a Firebase account and saves the user profile.
+ * @param {string} name - User's name.
+ * @param {string} address - User's email address.
+ * @param {string} secret - User's password.
+ * @returns {Promise<void>}
+ */
+async function registerFirebaseUser(name, address, secret) {
+  const { auth, db, ref, set, createUserWithEmailAndPassword } = await import("./firebase-auth.js");
+  const { user } = await createUserWithEmailAndPassword(auth, address, secret);
+  await set(ref(db, `profiles/${user.uid}`), {
+    name, email: user.email, phone: "", color: "#29ABE2"
+  });
+}
+
+/**
+ * Clears all input fields in the signup form.
+ * @returns {void}
+ */
+function clearSignupFields() {
+  email.value = "";
+  password.value = "";
+  userName.value = "";
+  repeatPassword.value = "";
 }
 
 /** Aktiviert oder deaktiviert den Anmelde-Button basierend auf der Gültigkeit der Eingabefelder. */

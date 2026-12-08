@@ -3,11 +3,17 @@ function toggleUsrMenu() { document.getElementById("usr-menu").classList.toggle(
 document.getElementById("ar-overlay").classList.toggle('ar-overlay-closed');
 }
 
-/** Loggt den Benutzer aus, indem alle Daten aus dem lokalen Speicher entfernt werden. Diese Funktion entfernt alle gespeicherten Benutzerdaten, die im lokalen Speicher abgelegt sind, um den Benutzer abzumelden. */
 /**
- * Logs the user out without deleting the stakeholder email.
+ * Signs out the user and clears local session data.
+ * @param {Event} [event] - Optional logout click event.
+ * @returns {Promise<void>}
  */
-function logOut() {
+async function logOut(event) {
+  event?.preventDefault();
+  const target = event?.currentTarget?.href;
+  const { auth } = await import("./firebase-auth.js");
+  await auth.signOut();
   localStorage.removeItem("currentUser");
   localStorage.removeItem("loggedInUser");
+  if (target) window.location.href = target;
 }

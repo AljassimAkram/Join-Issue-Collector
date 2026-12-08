@@ -66,31 +66,34 @@ async function loadAllContacts() {
   }
 }
 
-/** Formatiert ein Kontaktobjekt, um sicherzustellen, dass alle Daten im richtigen Format vorliegen. @param {Object} x - Das Kontaktobjekt. @returns {Object} Das formatierte Kontaktobjekt. */
+/**
+ * Formats a contact object without sensitive credentials.
+ * @param {Object} x - The contact object.
+ * @returns {Object} The formatted contact.
+ */
 function formatContact(x) {
-  let [vorname, nachname] = x.name.split(" ");
+  const [firstName, lastName] = x.name.trim().split(/\s+/);
   return {
-    color: x.color,
-    name: x.name,
-    email: x.email,
-    password: x.password,
-    phone: x.phone,
-    letter: x.name[0].toUpperCase(),
-    initialien: vorname[0] + (nachname ? nachname[0] : ""),
+    color: x.color, name: x.name,
+    email: x.email, phone: x.phone,
+    letter: firstName[0].toUpperCase(),
+    initialien: firstName[0] + (lastName ? lastName[0] : ""),
   };
 }
 
-/** Ruft die Aufgaben von der Firebase-Datenbank ab und speichert sie im lokalen Speicher. @async */
+/**
+ * Loads project tasks for authenticated users only.
+ * @returns {Promise<void>}
+ */
 async function fetchAndStoreTasks() {
   try {
-    const response = await fetch(`${BASE_URL}tasks/${TASKS_PROJECT_ID}.json`);
-    if (!response.ok) {
-      throw new Error("Tasks konnten nicht geladen werden");
-    }
-    const projectTasks = (await response.json()) || {};
-    saveTasksInLocalStorage(projectTasks);
+    const firebase = await getTaskFirebase();
+    if (!firebase) return;
+    const path = `tasks/${TASKS_PROJECT_ID}`;
+    const snapshot = await firebase.get(firebase.ref(firebase.db, path));
+    saveTasksInLocalStorage(snapshot.val() || {});
   } catch (error) {
-    console.error("Fehler beim Laden der Tasks:", error);
+    console.error("Firebase loading failed:", error);
   }
 }
 
@@ -122,25 +125,34 @@ function getFirebaseColumnName(columnId) {
 }
 
 /** Dokumentiert die Funktion saveColumnToFirebase. */
-async function saveColumnToFirebase(columnId) {
-  const firebaseColumn = getFirebaseColumnName(columnId);
-  const tasks = JSON.parse(localStorage.getItem(columnId)) || [];
-  try {
-    const response = await fetch(
-      `${BASE_URL}tasks/${TASKS_PROJECT_ID}/${firebaseColumn}.json`,
-      {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(tasks),
-      },
-    );
-    if (!response.ok) {
-      throw new Error("Firebase speichern fehlgeschlagen");
-    }
-    console.log(`${columnId} wurde in Firebase gespeichert.`);
-  } catch (error) {
-    console.error("Firebase Fehler:", error);
+/**
+ * Returns Firebase services for an authenticated user.
+ * @returns {Promise<Object|null>} Firebase services or null.
+ */
+async function getTaskFirebase() {
+  const session = JSON.parse(localStorage.getItem("loggedInUser") || "null");
+  if (!session?.uid) return null;
+  const firebase = await import("./JS/firebase-auth.js");
+  await firebase.auth.authStateReady();
+  if (firebase.auth.currentUser?.uid !== session.uid) {
+    throw new Error("No matching Firebase session.");
   }
+  return firebase;
+}
+
+/**
+ * Saves a task column for authenticated users only.
+ * @param {string} columnId - Local column identifier.
+ * @returns {Promise<void>}
+ */
+async function saveColumnToFirebase(columnId) {
+  try {
+    const firebase = await getTaskFirebase();
+    if (!firebase) return;
+    const column = getFirebaseColumnName(columnId);
+    const tasks = JSON.parse(localStorage.getItem(columnId)) || [];
+    await firebase.set(firebase.ref(firebase.db, `tasks/${TASKS_PROJECT_ID}/${column}`), tasks);
+  } catch (error) { console.error("Firebase save failed:", error); }
 }
 
 /** Ändert das Symbol zum Anzeigen des Passworts, je nachdem, ob das Passwort-Feld gefüllt ist oder nicht. */

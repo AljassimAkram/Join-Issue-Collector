@@ -21,11 +21,8 @@
   </head>
 
   <body
-    id="body"
-    onload="
-      logOut();
-      init();
-    "
+   id="body"
+   onload="logOut().then(() => init()).catch(console.error)"
   >
     <section class="login-page">
       <header>
