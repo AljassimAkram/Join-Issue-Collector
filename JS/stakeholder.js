@@ -4,16 +4,16 @@ const FIREBASE_URL =
 const MAX_REQUESTS_PER_DAY = 10;
 
 /**
- * Returns today's date as YYYY-MM-DD.
- * @returns {string} Current date key.
+ * Returns the current date in the Europe/Berlin time zone.
+ * @returns {string} Date in YYYY-MM-DD format.
  */
 function getTodayKey() {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, "0");
-  const day = String(today.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Europe/Berlin",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(new Date());
 }
 
 /**
@@ -37,40 +37,33 @@ function getEmailKey(email) {
 }
 
 /**
- * Builds the Firebase URL for today's counter.
- * @param {string} email - User email.
+ * Builds the URL for the global daily request counter.
  * @returns {string} Firebase counter URL.
  */
-function getRequestCountUrl(email) {
-  const emailKey = getEmailKey(email);
+function getRequestCountUrl() {
   const today = getTodayKey();
-
-  return `${FIREBASE_URL}issueCollectorUsage/${emailKey}/${today}/count.json`;
+  return `${FIREBASE_URL}issueCollectorUsage/${today}/count.json`;
 }
 
 /**
- * Loads today's request count from Firebase.
- * @returns {Promise<number>} Current daily count.
+ * Loads the global daily request count from Firebase.
+ * @returns {Promise<number|null>} Daily count or null on failure.
  */
 async function getTodayRequestCount() {
-  const email = getCurrentUserEmail();
-  if (!email) return 0;
-
   try {
-    return await fetchRequestCount(email);
+    return await fetchRequestCount();
   } catch (error) {
     console.error("Error loading request count:", error);
-    return 0;
+    return null;
   }
 }
 
 /**
- * Fetches the request count for an email.
- * @param {string} email - User email.
- * @returns {Promise<number>} Request count.
+ * Fetches the global daily request count from Firebase.
+ * @returns {Promise<number>} Current daily request count.
  */
-async function fetchRequestCount(email) {
-  const response = await fetch(getRequestCountUrl(email));
+async function fetchRequestCount() {
+  const response = await fetch(getRequestCountUrl());
 
   if (!response.ok) {
     throw new Error("Request count could not be loaded");
@@ -98,13 +91,18 @@ async function checkDailyLimit() {
 }
 
 /**
- * Updates the request counter in the UI.
- * @param {number} count - Used requests today.
+ * Updates the daily request counter in the UI.
+ * @param {number|null} count - Used requests or loading failure.
  * @returns {void}
  */
 function updateRequestCounter(count) {
   const counter = document.querySelector(".request-counter");
   if (!counter) return;
+
+  if (count === null) {
+    counter.textContent = "Request counter unavailable";
+    return;
+  }
 
   counter.innerHTML = `
     <strong>${count} of ${MAX_REQUESTS_PER_DAY}</strong>

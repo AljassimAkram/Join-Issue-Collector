@@ -1,6 +1,13 @@
 const BASE_URL =
   "https://join-aj-default-rtdb.europe-west1.firebasedatabase.app/";
 const TASKS_PROJECT_ID = "-OHEHGcS4ouKKz4lJ0nr";
+const BOARD_COLUMNS = [
+  "triage",
+  "todo",
+  "in-progress",
+  "await-feedback",
+  "done",
+];
 let loadedContacts = [];
 let loadedTasks = [];
 let allTasks = {};
@@ -44,26 +51,56 @@ function userCheck() {
   }
 }
 
-/** Lädt alle Kontakte aus dem lokalen Speicher oder von der Firebase-Datenbank. Wenn keine Kontakte im lokalen Speicher vorhanden sind, werden sie aus der Datenbank geladen. @async @param {string} [path=""] - Der Pfad zu den Kontakten in der Datenbank. */
+/** Loads contacts from the protected Firebase path. */
 async function loadAllContacts() {
   try {
-    const response = await fetch(`${BASE_URL}users.json`);
-    if (!response.ok) {
-      throw new Error(`Users konnten nicht geladen werden: ${response.status}`);
-    }
-
-    const users = await response.json();
-    loadedContacts = users ? Object.values(users).map(formatContact) : [];
-
-    if (typeof saveContactsToLocalStorage === "function") {
-      saveContactsToLocalStorage();
-    }
-    if (typeof renderContacts === "function") {
-      renderContacts();
-    }
+    const firebase = await getTaskFirebase();
+    const snapshot = firebase
+      ? await firebase.get(firebase.ref(firebase.db, "boardContacts"))
+      : null;
+    loadedContacts = Object.entries(snapshot?.val() || {}).map(
+      ([id, contact]) => ({ ...formatContact(contact), id }),
+    );
+    saveContactsToLocalStorage();
+    if (typeof renderContacts === "function") renderContacts();
   } catch (error) {
-    console.error("Fehler beim Laden der Kontakte:", error);
+    loadedContacts = [];
+    localStorage.removeItem("contacts");
+    console.error("Contact loading failed:", error);
   }
+}
+
+/**
+ * Saves contacts to local storage.
+ */
+function saveContactsToLocalStorage() {
+  localStorage.setItem("contacts", JSON.stringify(loadedContacts));
+}
+
+/**
+ * Saves a contact without sensitive account data.
+ */
+async function saveBoardContact(contact) {
+  const firebase = await getTaskFirebase();
+  if (!firebase) return;
+  const { name, email, phone, color } = contact;
+  await firebase.set(
+    firebase.ref(firebase.db, `boardContacts/${contact.id}`),
+    { name, email: email.trim().toLowerCase(), phone, color }
+  );
+}
+
+/**
+ * Deletes an individual contact from Firebase.
+ * @param {string} id - The contact ID.
+ */
+async function removeBoardContact(id) {
+  const firebase = await getTaskFirebase();
+  if (!firebase) return;
+  await firebase.set(
+    firebase.ref(firebase.db, `boardContacts/${id}`),
+    null
+  );
 }
 
 /**
@@ -74,27 +111,37 @@ async function loadAllContacts() {
 function formatContact(x) {
   const [firstName, lastName] = x.name.trim().split(/\s+/);
   return {
-    color: x.color, name: x.name,
-    email: x.email, phone: x.phone,
+    color: x.color,
+    name: x.name,
+    email: x.email,
+    phone: x.phone,
     letter: firstName[0].toUpperCase(),
     initialien: firstName[0] + (lastName ? lastName[0] : ""),
   };
 }
 
-/**
- * Loads project tasks for authenticated users only.
- * @returns {Promise<void>}
- */
+/** Loads shared board tickets and updates local storage. */
 async function fetchAndStoreTasks() {
   try {
     const firebase = await getTaskFirebase();
     if (!firebase) return;
-    const path = `tasks/${TASKS_PROJECT_ID}`;
-    const snapshot = await firebase.get(firebase.ref(firebase.db, path));
-    saveTasksInLocalStorage(snapshot.val() || {});
+    const tickets = await fetchBoardTickets(firebase);
+    saveTasksInLocalStorage(tickets);
   } catch (error) {
     console.error("Firebase loading failed:", error);
   }
+}
+
+/**
+ * Loads and groups tickets from the shared Firebase path.
+ * @param {Object} firebase - The authenticated Firebase module.
+ * @returns {Promise<Object>} Grouped board tickets.
+ */
+async function fetchBoardTickets(firebase) {
+  const snapshot = await firebase.get(
+    firebase.ref(firebase.db, "boardTickets"),
+  );
+  return groupBoardTickets(snapshot.val() || {});
 }
 
 /** Speichert Aufgaben im lokalen Speicher. @param {Array} loadedTasks - Die geladenen Aufgaben. */
@@ -151,8 +198,123 @@ async function saveColumnToFirebase(columnId) {
     if (!firebase) return;
     const column = getFirebaseColumnName(columnId);
     const tasks = JSON.parse(localStorage.getItem(columnId)) || [];
-    await firebase.set(firebase.ref(firebase.db, `tasks/${TASKS_PROJECT_ID}/${column}`), tasks);
-  } catch (error) { console.error("Firebase save failed:", error); }
+    await firebase.set(
+      firebase.ref(firebase.db, `tasks/${TASKS_PROJECT_ID}/${column}`),
+      tasks,
+    );
+  } catch (error) {
+    console.error("Firebase save failed:", error);
+  }
+}
+
+/**
+ * Updates selected fields of a board ticket.
+ * @param {string} id - The ticket ID.
+ * @param {Object} changes - Fields to update.
+ */
+async function patchBoardTask(id, changes) {
+  const firebase = await getTaskFirebase();
+  if (!firebase) return;
+  await firebase.update(
+    firebase.ref(firebase.db, `boardTickets/${id}`),
+    changes,
+  );
+}
+
+/**
+ * Saves an individual ticket to Firebase.
+ * @param {Object} task - The ticket to save.
+ */
+async function saveTaskToFirebase(task) {
+  const firebase = await getTaskFirebase();
+  if (!firebase) return;
+  await firebase.set(
+    firebase.ref(firebase.db, `boardTickets/${task.id}`),
+    task,
+  );
+}
+
+/**
+ * Converts Firebase data into an array.
+ * @param {Object|Array|null} value - Firebase data.
+ * @returns {Array} The normalized array.
+ */
+function asArray(value) {
+  return Array.isArray(value)
+    ? value.filter((v) => v != null)
+    : Object.values(value || {});
+}
+
+/**
+ * Normalizes internal and external board tickets.
+ */
+function normalizeBoardTask(id, task) {
+  const subtasks = asArray(task.subtasks);
+  const completed = asArray(task.completedSubtasks);
+  return {
+    ...task,
+    id,
+    status: BOARD_COLUMNS.includes(task.status) ? task.status : "triage",
+    subtasks: subtasks.map((s) =>
+      typeof s === "string" ? s : String(s.title || ""),
+    ),
+    completedSubtasks: completed.length
+      ? completed
+      : subtasks.flatMap((s, i) => (s?.completed ? [i] : [])),
+    category: task.category === "User Story" ? "User Story" : "Technical Task",
+    priority: ["urgent", "medium", "low"].includes(task.priority)
+      ? task.priority
+      : "medium",
+    assignedUsers: asArray(task.assignedUsers)
+      .filter(Boolean)
+      .map(formatContact),
+    aiGenerated: task.aiGenerated === true || task.isAiGenerated === true,
+  };
+}
+
+/**
+ * Groups tickets by their board column.
+ * @param {Object} tickets - Firebase tickets.
+ * @returns {Object} Grouped tickets.
+ */
+function groupBoardTickets(tickets) {
+  const groups = {};
+  for (const [id, task] of Object.entries(tickets)) {
+    if (!task || !/^[a-zA-Z0-9_-]+$/.test(id)) continue;
+    const normalized = normalizeBoardTask(id, task);
+    const column = getFirebaseColumnName(normalized.status);
+    (groups[column] ||= []).push(normalized);
+  }
+  return groups;
+}
+
+/**
+ * Creates an internal ticket with creator information.
+ * @param {Object} fields - The ticket fields.
+ * @returns {Object} The new ticket.
+ */
+function createInternalTicket(fields) {
+  const user = JSON.parse(localStorage.getItem("loggedInUser") || "{}");
+  return {
+    ...fields,
+    id: `task-${crypto.randomUUID()}`,
+    status: "triage",
+    creator: user.email || "Guest",
+    creatorName: user.name || "Guest",
+    creatorEmail: user.email || "",
+    creatorType: "internal",
+    lastNotifiedStatus: "triage",
+  };
+}
+
+/**
+ * Deletes an individual ticket from Firebase.
+ * @param {string} id - The ticket ID.
+ */
+async function removeBoardTask(id) {
+  const firebase = await getTaskFirebase();
+  if (!firebase) return;
+  await firebase.set(firebase.ref(firebase.db, `boardTickets/${id}`), null);
 }
 
 /** Ändert das Symbol zum Anzeigen des Passworts, je nachdem, ob das Passwort-Feld gefüllt ist oder nicht. */
@@ -333,7 +495,4 @@ function resetIssueCollectorEmail() {
   localStorage.removeItem("issueCollectorEmail");
 }
 
-document.addEventListener(
-  "DOMContentLoaded",
-  resetIssueCollectorEmail
-);
+document.addEventListener("DOMContentLoaded", resetIssueCollectorEmail);

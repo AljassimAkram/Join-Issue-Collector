@@ -13,7 +13,7 @@ function getInputValue(id) {
  */
 function getRequestData() {
   const name = getInputValue("requestName");
-  const email = getInputValue("requestEmail");
+  const email = getInputValue("requestEmail").toLowerCase();
 
   return {
     name,
@@ -60,28 +60,26 @@ function setInputError(id, hasError) {
 function validateName(name) {
   const invalid = !name;
 
-  setFieldError(
-    "nameError",
-    invalid ? "Please enter your name." : ""
-  );
+  setFieldError("nameError", invalid ? "Please enter your name." : "");
 
   setInputError("requestName", invalid);
 }
 
 /**
- * Validates the email field.
+ * Validates the entered email address.
  * @param {string} email - Entered email.
- * @returns {void}
+ * @returns {boolean} Whether the email is valid.
  */
 function validateEmail(email) {
-  const invalid = !email;
-
+  const pattern =
+    /^[a-z0-9_%+-]+(?:\.[a-z0-9_%+-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i;
+  const valid = pattern.test(email.trim());
   setFieldError(
     "emailError",
-    invalid ? "Please enter your email address." : ""
+    valid ? "" : "Please enter a valid email address.",
   );
-
-  setInputError("requestEmail", invalid);
+  setInputError("requestEmail", !valid);
+  return valid;
 }
 
 /**
@@ -92,10 +90,7 @@ function validateEmail(email) {
 function validateSubject(subject) {
   const invalid = !subject;
 
-  setFieldError(
-    "subjectError",
-    invalid ? "Please enter a subject." : ""
-  );
+  setFieldError("subjectError", invalid ? "Please enter a subject." : "");
 
   setInputError("requestSubject", invalid);
 }
@@ -108,31 +103,23 @@ function validateSubject(subject) {
 function validateBody(body) {
   const invalid = !body;
 
-  setFieldError(
-    "bodyError",
-    invalid ? "Please enter your request." : ""
-  );
+  setFieldError("bodyError", invalid ? "Please enter your request." : "");
 
   setInputError("requestBody", invalid);
 }
 
 /**
- * Validates all required request fields.
+ * Validates all request form fields before submission.
  * @param {Object} data - Request data.
- * @returns {boolean} True if all fields are filled.
+ * @returns {boolean} Whether the form is valid.
  */
 function validateRequestForm(data) {
   validateName(data.name);
-  validateEmail(data.email);
+  const validEmail = validateEmail(data.email);
   validateSubject(data.subject);
   validateBody(data.body);
 
-  return Boolean(
-    data.name &&
-      data.email &&
-      data.subject &&
-      data.body
-  );
+  return Boolean(data.name && validEmail && data.subject && data.body);
 }
 
 /**
@@ -163,9 +150,7 @@ function showFormMessage(text) {
  * @returns {void}
  */
 function setLoadingState(loading) {
-  const button = document.getElementById(
-    "submitRequestButton"
-  );
+  const button = document.getElementById("submitRequestButton");
 
   if (!button) return;
 
@@ -189,19 +174,22 @@ function createRequestParams(data) {
 }
 
 /**
- * Sends request data to n8n.
+ * Sends request data to n8n and verifies the response.
  * @param {Object} data - Request data.
  * @returns {Promise<void>}
  */
 async function sendRequestToN8n(data) {
-  await fetch(
-    "http://localhost:5678/webhook/join-request",
-    {
-      method: "POST",
-      mode: "no-cors",
-      body: createRequestParams(data),
-    }
+  const response = await fetch(
+    "http://localhost:5678/webhook-test/join-request",
+    { method: "POST", body: new URLSearchParams(data) },
   );
+  const result = await response.json();
+
+  if (!response.ok || result.success !== true) {
+    throw Object.assign(new Error(result.message || "Request failed."), {
+      status: response.status,
+    });
+  }
 }
 
 /**
@@ -221,9 +209,7 @@ function resetRequestForm() {
  * @returns {void}
  */
 function showSuccessOverlay() {
-  const overlay = document.getElementById(
-    "requestSuccessOverlay"
-  );
+  const overlay = document.getElementById("requestSuccessOverlay");
 
   if (!overlay) return;
 
@@ -245,13 +231,19 @@ function handleRequestSuccess() {
 }
 
 /**
- * Handles request errors.
+ * Handles failed request submissions.
  * @param {Error} error - Request error.
  * @returns {void}
  */
 function handleRequestError(error) {
   console.error("Request error:", error);
-  showFormMessage("Request could not be sent.");
+
+  if (error.status === 429) {
+    window.location.href = "./stakeholder-limit.html";
+    return;
+  }
+
+  showFormMessage("Request could not be sent. Please try again.");
 }
 
 /**
@@ -262,7 +254,6 @@ function handleRequestError(error) {
 async function processRequest(data) {
   setLoadingState(true);
   showFormMessage("");
-
   try {
     await sendRequestToN8n(data);
     handleRequestSuccess();
@@ -304,7 +295,4 @@ function initRequestForm() {
   }
 }
 
-document.addEventListener(
-  "DOMContentLoaded",
-  initRequestForm
-);
+document.addEventListener("DOMContentLoaded", initRequestForm);

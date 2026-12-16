@@ -27,13 +27,19 @@ updateModalAssignedUsers(task);
 updateModalSubtasks(task);
 }
 
-/** Displays the task creator and creator type. @param {Object} task - Task object. */
-function updateModalCreator(task) { const creatorElement = document.getElementById("modalCreator"); const creator = task.creator || "Unknown";
-if (task.creatorType === "external") { const emailMatch = creator.match(/<([^>]+)>/); const email = emailMatch ? emailMatch[1] : creator;
-const displayName = emailMatch ? creator.replace(/<[^>]+>/, "").trim() : creator; creatorElement.innerHTML = ` <span class="creator-badge external"> <img src="../Assets/extern.png" alt="External"> Extern </span> <span class="creator-name"> ${displayName} </span> <a class="creator-action" href="mailto:${email}"> <img src="../Assets/extern-mail.png" alt="E-mail"> E-mail </a> `;
-return; } const contact = loadedContacts.find((item) => { return ( item.email?.toLowerCase() === creator.toLowerCase() || item.name?.toLowerCase() === creator.toLowerCase() );
-}); const displayName = contact ? contact.name : creator;
-const contactValue = contact ? contact.email : creator; creatorElement.innerHTML = ` <span class="creator-badge member"> <img src="../Assets/member.png" alt="Member"> Member </span> <span class="creator-name"> ${displayName} </span> <a class="creator-action" href="contacts.html?contact=${encodeURIComponent(contactValue)}" > <img src="../Assets/person-member.png" alt="Profil"> Profil </a> `;
+/** Displays the internal or external ticket creator safely. */
+function updateModalCreator(task) {
+  const element = document.getElementById("modalCreator");
+  const external = task.creatorType === "external";
+  const raw = String(task.creatorName || task.creator || task.creatorEmail || "");
+  const email = String(task.creatorEmail || raw.match(/<([^>]+)>/)?.[1] || task.creator || "");
+  const contact = external ? null : loadedContacts.find(c => c.email?.toLowerCase() === email.toLowerCase() || c.name?.toLowerCase() === raw.toLowerCase());
+  const name = contact?.name || raw.replace(/<[^>]+>/g, "").trim() || email || "Unknown";
+  element.innerHTML = `<span class="creator-badge ${external ? "external" : "member"}"><img src="../Assets/${external ? "extern.png" : "member.png"}" alt=""> ${external ? "Extern" : "Member"}</span><span class="creator-name"></span><a class="creator-action"><img src="../Assets/${external ? "extern-mail.png" : "person-member.png"}" alt=""> ${external ? "E-mail" : "Profil"}</a>`;
+  element.querySelector(".creator-name").textContent = name;
+  const link = element.querySelector(".creator-action");
+  if (external && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) link.remove();
+  else link.href = external ? `mailto:${encodeURIComponent(email)}` : `contacts.html?contact=${encodeURIComponent(contact?.email || email || raw)}`;
 }
 
 /** Updates the category in the modal. @param {Object} task - Task object. */
@@ -73,16 +79,20 @@ function updateModalAssignedUsers(task) { document.getElementById("modalAssigned
 function closeTaskModal() { document.getElementById("taskModal").style.display = "none";
 }
 
-/** Deletes a task from local storage. */
-async function deleteTask() { const allColumns = [ "triage", "todo", "in-progress", "await-feedback", "done", ];
-for (const column of allColumns) { let tasks = JSON.parse(localStorage.getItem(column)) || [];
-const taskExists = tasks.some((task) => task.id === currentTaskId);
-if (taskExists) { tasks = tasks.filter((task) => task.id !== currentTaskId);
-localStorage.setItem(column, JSON.stringify(tasks));
-await saveColumnToFirebase(column);
-loadTasks(column);
-break;
-} } closeTaskModal();
+/** Deletes a ticket from Firebase and the local board. */
+async function deleteTask() {
+  const column = BOARD_COLUMNS.find(c =>
+    getTasksFromStorage(c).some(t => t.id === currentTaskId));
+  if (!column) return;
+  try {
+    await removeBoardTask(currentTaskId);
+    const tasks = getTasksFromStorage(column);
+    saveTasksToStorage(column, tasks.filter(t => t.id !== currentTaskId));
+    loadTasks(column);
+    closeTaskModal();
+  } catch (error) {
+    alert("Delete failed: " + error.message);
+  }
 }
 
 /** Handles responsive button display. */
@@ -115,19 +125,24 @@ function removeHighlight() { document .querySelectorAll(".task-container.highlig
 });
 }
 
-/** Handles dropping a task into a new column. @param {Event} event - Drop event. */
-function handleDrop(event) { event.preventDefault();
-const targetTaskContainer = getClosestTaskContainer(event.target);
-removeHighlight();
-if (targetTaskContainer && draggedTaskId) { const draggedTaskElement = document.getElementById(draggedTaskId);
-const sourceTaskContainer = getSourceTaskContainer(draggedTaskElement);
-if (draggedTaskElement && targetTaskContainer !== sourceTaskContainer) { processDrop(targetTaskContainer, draggedTaskElement, sourceTaskContainer);
-} } }
+/** Handles dropping a ticket into another board column. */
+async function handleDrop(event) {
+  event.preventDefault();
+  const target = getClosestTaskContainer(event.target);
+  removeHighlight();
+  if (!target || !draggedTaskId) return;
+  const element = document.getElementById(draggedTaskId);
+  if (!element) return;
+  const source = getSourceTaskContainer(element);
+  if (source && target !== source) {
+    await processDrop(target, element, source);
+  }
+}
 
-/** Processes the task drop action. @param {HTMLElement} targetTaskContainer - Drop target. @param {HTMLElement} draggedTaskElement - Dragged task. @param {HTMLElement} sourceTaskContainer - Original column. */
-function processDrop( targetTaskContainer, draggedTaskElement, sourceTaskContainer, ) { moveTaskInDOM(draggedTaskElement, targetTaskContainer);
-updateLocalStorage( sourceTaskContainer, targetTaskContainer, draggedTaskElement.id, );
-refreshUI(sourceTaskContainer, targetTaskContainer);
+/** Refreshes the board after saving the dropped ticket. */
+async function processDrop(target, element, source) {
+  await updateLocalStorage(source, target, element.id);
+  refreshUI(source, target);
 }
 
 /** Gets the closest task container element. @param {HTMLElement} element - Target element. @returns {HTMLElement|null} - Closest task container. */
@@ -142,14 +157,15 @@ function getSourceTaskContainer(draggedTaskElement) { return draggedTaskElement.
 function moveTaskInDOM(draggedTaskElement, targetTaskContainer) { targetTaskContainer.appendChild(draggedTaskElement);
 }
 
-/** Updates local storage after task movement. @param {HTMLElement} sourceTaskContainer - Original container. @param {HTMLElement} targetTaskContainer - New container. @param {string} taskId - Task ID. */
-async function updateLocalStorage( sourceTaskContainer, targetTaskContainer, taskId, ) { const sourceColumnId = sourceTaskContainer.closest(".column").id; const targetColumnId = targetTaskContainer.closest(".column").id;
-const sourceTasks = JSON.parse(localStorage.getItem(sourceColumnId)) || []; const targetTasks = JSON.parse(localStorage.getItem(targetColumnId)) || [];
-const taskIndex = sourceTasks.findIndex((task) => task.id === taskId); if (taskIndex > -1) { const movedTask = sourceTasks.splice(taskIndex, 1)[0];
-movedTask.status = targetColumnId; targetTasks.push(movedTask);
-localStorage.setItem(sourceColumnId, JSON.stringify(sourceTasks)); localStorage.setItem(targetColumnId, JSON.stringify(targetTasks));
-await saveColumnToFirebase(sourceColumnId); await saveColumnToFirebase(targetColumnId);
-notifyCreatorStatusChange(movedTask, targetColumnId); } }
+/**
+ * Persists the dropped ticket and updates local storage.
+ */
+async function updateLocalStorage(source, target, taskId) {
+  const from = source.closest(".column").id;
+  const to = target.closest(".column").id;
+  const task = findTaskById(getAllTasks(), taskId);
+  if (task) await moveTaskBetweenColumns(taskId, task, from, to);
+}
 
 /** Refreshes UI after task movement. @param {HTMLElement} sourceTaskContainer - Original container. @param {HTMLElement} targetTaskContainer - New container. */
 function refreshUI(sourceTaskContainer, targetTaskContainer) { const sourceColumnId = sourceTaskContainer.closest(".column").id;
@@ -161,21 +177,22 @@ loadTasks(targetColumnId);
 document.querySelectorAll(".task-container").forEach((taskContainer) => { taskContainer.addEventListener("dragleave", removeHighlight);
 });
 
-/** Calculates target column index based on movement direction. @param {number} currentIndex - Current column index. @param {string} direction - Move direction. @param {number} columnCount - Total columns. @returns {number|null} - Target index or null. */
-function calculateTargetColumnIndex(currentIndex, direction, columnCount) { return direction === "left" && currentIndex > 0 ? currentIndex - 1 : direction === "right" && currentIndex < columnCount - 1 ? currentIndex + 1 : null;
+/** Calculates a valid target column for ticket movement. */
+function calculateTargetColumnIndex(index, direction, count) {
+  const offsets = { left: -1, previous: -1, right: 1, next: 1 };
+  const next = index + offsets[direction];
+  return index >= 0 && next >= 0 && next < count ? next : null;
 }
 
-/** Processes task movement between columns. @param {string} taskId - Task ID. @param {string} direction - Move direction. */
-function moveTask(taskId, direction, event) { if (event) event.stopPropagation();
-const columns = ["triage", "todo", "in-progress", "await-feedback", "done"];
-const tasks = getAllTasks();
-const task = findTaskById(tasks, taskId);
-if (!task) return;
-const currentColumnIndex = findCurrentColumnIndex(columns, taskId);
-const targetColumnIndex = calculateTargetColumnIndex( currentColumnIndex, direction, columns.length, );
-if (targetColumnIndex === null) return;
-moveTaskBetweenColumns( taskId, task, columns[currentColumnIndex], columns[targetColumnIndex], );
-refreshUII(columns[currentColumnIndex], columns[targetColumnIndex]);
+/** Moves a ticket using the board's mobile menu. */
+async function moveTask(taskId, direction, event) {
+  event?.stopPropagation();
+  const task = findTaskById(getAllTasks(), taskId);
+  const index = findCurrentColumnIndex(BOARD_COLUMNS, taskId);
+  const next = calculateTargetColumnIndex(index, direction, BOARD_COLUMNS.length);
+  if (!task || index < 0 || next === null) return;
+  await moveTaskBetweenColumns(taskId, task, BOARD_COLUMNS[index], BOARD_COLUMNS[next]);
+  refreshUII(BOARD_COLUMNS[index], BOARD_COLUMNS[next]);
 }
 
 /** Finds the current column index of a task. @param {Array} columns - List of column IDs. @param {string} taskId - Task ID. @returns {number} - Column index. */
@@ -184,13 +201,17 @@ return columnTasks.some((t) => t.id === taskId);
 });
 }
 
-/** Moves a task between columns. @param {string} taskId - Task ID. @param {Object} task - Task object. @param {string} currentColumn - Source column ID. @param {string} targetColumn - Destination column ID. */
-function moveTaskBetweenColumns(taskId, task, currentColumn, targetColumn) { let currentTasks = JSON.parse(localStorage.getItem(currentColumn)) || [];
-currentTasks = currentTasks.filter((t) => t.id !== taskId);
-localStorage.setItem(currentColumn, JSON.stringify(currentTasks));
-let targetTasks = JSON.parse(localStorage.getItem(targetColumn)) || [];
-targetTasks.push(task);
-localStorage.setItem(targetColumn, JSON.stringify(targetTasks));
+/** Persists a ticket status change and updates local storage. */
+async function moveTaskBetweenColumns(taskId, task, from, to) {
+  try {
+    await patchBoardTask(taskId, { status: to });
+    const source = getTasksFromStorage(from).filter(t => t.id !== taskId);
+    const target = getTasksFromStorage(to).filter(t => t.id !== taskId);
+    saveTasksToStorage(from, source);
+    saveTasksToStorage(to, [...target, { ...task, status: to }]);
+  } catch (error) {
+    alert("Move failed: " + error.message);
+  }
 }
 
 /** Dokumentiert die Funktion refreshUII. */

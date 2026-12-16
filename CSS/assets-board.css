@@ -464,6 +464,8 @@
 .btn-prio-medium-overlay {
   background-color: #ffa800;
   color: white;
+  height: 41px;
+  border-radius: 10px;
 }
 .prio-btn-container .active {
   box-shadow: 0 0 5px rgba(0, 0, 0, 0.2);

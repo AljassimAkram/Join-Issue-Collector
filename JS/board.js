@@ -137,15 +137,20 @@ function renderAddTask() { let hero = document.getElementById("hero");
 hero.style.display = "flex";
 }
 
-/** Toggles subtask completion status. @param {string} taskId - Task ID. @param {number} subtaskIndex - Subtask index. */
-function toggleSubtaskCompletion(taskId, subtaskIndex) { const columnId = findTaskColumn(taskId);
-let tasks = getTasksFromStorage(columnId);
-if (!tasks) return;
-const task = findTaskById(tasks, taskId);
-if (!task) return;
-updateSubtaskCompletion(task, subtaskIndex);
-saveTasksToStorage(columnId, tasks);
-updateTaskElement(taskId, task);
+/** Saves the completion status of a subtask. */
+async function toggleSubtaskCompletion(taskId, subtaskIndex) {
+  const column = findTaskColumn(taskId);
+  const tasks = getTasksFromStorage(column);
+  const task = findTaskById(tasks, taskId);
+  if (!task) return;
+  updateSubtaskCompletion(task, subtaskIndex);
+  try {
+    await patchBoardTask(taskId, { completedSubtasks: task.completedSubtasks });
+    saveTasksToStorage(column, tasks);
+    updateTaskElement(taskId, task);
+  } catch (error) {
+    alert("Subtask save failed: " + error.message);
+  }
 }
 
 /** Retrieves tasks from local storage for a column. @param {string} columnId - Column ID. @returns {Array} - List of tasks. */

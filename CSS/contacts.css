@@ -833,7 +833,17 @@
   bottom: -100px;
 }
 
-/* Responsive */
+.edit-contact-details-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: rgba(0, 0, 0, 0.5);
+  padding: 20px;
+  overflow-y: auto;
+  z-index: 9999;
+}
 
 @media screen and (min-width: 830px) {
   .content-wrapper {
@@ -1143,5 +1153,39 @@
 
   to {
     transform: translateY(0);
+  }
+}
+
+@media screen and (min-width: 831px) and (max-width: 1179px) {
+  .contacts-wrapper {
+    width: 100%;
+  }
+
+  .contacts-wrapper:has(#contacts.d-none) {
+    display: none;
+  }
+
+  .contact-details-wrapper {
+    width: 100%;
+  }
+}
+
+@media screen and (min-width: 831px) and (max-width: 1179px) {
+  .overlay-edit-contact .middle-avatar {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 104px;
+    height: 104px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 50%;
+    border: 2px solid white;
+    color: white;
+    font-size: 40px;
+    font-weight: 400;
+    z-index: 1000;
   }
 }

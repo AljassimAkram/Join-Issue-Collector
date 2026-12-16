@@ -96,9 +96,14 @@ state = 1;
 dropDownArrowCategory.src = "../Assets/arrow_drop_downaa (1).png";
 }
 
-/** Erstellt eine neue Aufgabe mit den angegebenen Parametern. @param {string} title Der Titel der Aufgabe. @param {string} description Die Beschreibung der Aufgabe. @param {string} dueDate Das Fälligkeitsdatum der Aufgabe. @param {string} priority Die Priorität der Aufgabe. @param {string} category... */
-function createNewTask(title, description, dueDate, priority, category, subtaskListOverlay, selectedUsersAddTask) { const { completedSubtasks, totalSubtasks } = countSubtasks(subtaskListOverlay);
-return {id: `task-${Date.now()}`,title,description,dueDate,priority,category,subtasks: subtaskListOverlay,completedSubtasks,totalSubtasks,assignedUsers: selectedUsersAddTask,};
+/** Creates an internal ticket from the board overlay. */
+function createNewTask(title, description, dueDate, priority, category, subtaskListOverlay, selectedUsersAddTask) {
+  const { completedSubtasks, totalSubtasks } = countSubtasks(subtaskListOverlay);
+  return createInternalTicket({
+    title, description, dueDate, priority, category,
+    subtasks: subtaskListOverlay, completedSubtasks,
+    totalSubtasks, assignedUsers: selectedUsersAddTask
+  });
 }
 
 /** Speichert eine neue Aufgabe im lokalen Speicher. @param {string} columnId Die ID der Spalte, in der die Aufgabe gespeichert werden soll. @param {Object} newTask Die neue Aufgabe. */
@@ -133,24 +138,25 @@ function clearDescriptionError() { descriptionError.innerHTML = "";
 function clearDateError() { dateError.innerHTML = "";
 }
 
-/** Fügt eine neue Aufgabe hinzu, nachdem die Validierung erfolgt ist. */
-async function addTask() { const title = getFormInputValue("title-input");
-const description = getFormInputValue("description");
-const dueDate = getFormInputValue("date-input");
-const priority = selectedPriorityOverlay || "medium";
-const category = selectedCategory;
-const newTask = createNewTask( title, description, dueDate, priority, category, subtaskListOverlay, selectedUsersAddTask );
-const currentColumn = localStorage.getItem("currentColumn") || "triage";
-saveTaskToLocalStorageOverlay(currentColumn, newTask);
-await saveColumnToFirebase(currentColumn);
-window.location.href = "board.html";
+//** Saves a new overlay task in Triage. */
+async function addTask() {
+  const task = createNewTask(
+    getFormInputValue("title-input"), getFormInputValue("description"),
+    getFormInputValue("date-input"), selectedPriorityOverlay || "medium",
+    selectedCategory, subtaskListOverlay, selectedUsersAddTask
+  );
+  try {
+    await saveTaskToFirebase(task);
+    saveTaskToLocalStorageOverlay("triage", task);
+    window.location.href = "board.html";
+  } catch (error) {
+    alert("Task could not be saved: " + error.message);
+  }
 }
-/** Zeigt eine Bestätigungsmeldung an, dass die Aufgabe hinzugefügt wurde. */
-function addTaskMsg() { let msgContainer = document.getElementById("add-task-msg");
-msgContainer.style.display = "flex";
-setTimeout(async () => { msgContainer.style.display = "none";
-await addTask();
-}, 2000);
+
+/** Saves the task before navigating to the board. */
+async function addTaskMsg() {
+  await addTask();
 }
 
 document.getElementById('add-task-mobile').addEventListener('click', () => { if (window.innerWidth < 830) { window.location.href = '../HTML/add-task.html';

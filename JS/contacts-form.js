@@ -60,17 +60,20 @@ function addNewContact() {
   saveNewContact(data);
 }
 
-/**
- * Saves new contact.
- */
-function saveNewContact(data) {
-  loadedContacts.push(
-    createNewContact(data.name, data.mail, data.phone)
-  );
-  saveContactsToLocalStorage();
-  renderContacts();
-  closeAddContactOverlay();
-  startAnimation();
+/** Saves a new contact to Firebase and local storage. */
+async function saveNewContact(data) {
+  const contact = createNewContact(data.name, data.mail, data.phone);
+  contact.id = crypto.randomUUID();
+  try {
+    await saveBoardContact(contact);
+    loadedContacts.push(contact);
+    saveContactsToLocalStorage();
+    renderContacts();
+    closeAddContactOverlay();
+    startAnimation();
+  } catch (error) {
+    alert("Contact save failed: " + error.message);
+  }
 }
 
 /**
@@ -186,17 +189,20 @@ function editContact(index) {
   saveEditedContact(index, data);
 }
 
-/**
- * Saves edited contact.
- */
-function saveEditedContact(index, data) {
-  const color = loadedContacts[index].color;
-  loadedContacts[index] = createNewContact(
-    data.name, data.mail, data.phone, color
-  );
-  saveContactsToLocalStorage();
-  renderContacts();
-  closeEditContactOverlay(index);
+/** Saves contact changes while preserving the original ID. */
+async function saveEditedContact(index, data) {
+  const { id, color } = loadedContacts[index];
+  const contact = createNewContact(data.name, data.mail, data.phone, color);
+  contact.id = id;
+  try {
+    await saveBoardContact(contact);
+    loadedContacts[index] = contact;
+    saveContactsToLocalStorage();
+    renderContacts();
+    closeEditContactOverlay(loadedContacts.findIndex(c => c.id === id));
+  } catch (error) {
+    alert("Contact update failed: " + error.message);
+  }
 }
 
 /**

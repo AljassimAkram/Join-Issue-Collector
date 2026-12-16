@@ -95,10 +95,16 @@ state = 1;
 dropDownArrowCategory.src = "../Assets/arrow_drop_downaa (1).png";
 }
 
-/** Erstellt eine neue Aufgabe mit den angegebenen Parametern. @param {string} title - Der Titel der Aufgabe. @param {string} description - Die Beschreibung der Aufgabe. @param {string} dueDate - Das Fälligkeitsdatum der Aufgabe. @param {string} priority - Die Priorität der Aufgabe. @param {string}... */
-function createNewTask( title, description, dueDate, priority, category, subtaskList, selectedUsers ) { const { completedSubtasks, totalSubtasks } = countSubtasks(subtaskList);
-const loggedInUser = JSON.parse(localStorage.getItem("loggedInUser")) || {};
-return { id: `task-${Date.now()}`, title, description, dueDate, priority, category, subtasks: subtaskList, completedSubtasks, totalSubtasks, assignedUsers: selectedUsers, creator: loggedInUser.email || loggedInUser.name || "Guest", creatorType: "internal", };
+/**
+ * Creates an internal task with creator metadata.
+ */
+function createNewTask(title, description, dueDate, priority, category, subtaskList, selectedUsers) {
+  const { completedSubtasks, totalSubtasks } = countSubtasks(subtaskList);
+  return createInternalTicket({
+    title, description, dueDate, priority, category,
+    subtasks: subtaskList, completedSubtasks,
+    totalSubtasks, assignedUsers: selectedUsers
+  });
 }
 
 /** Speichert eine Aufgabe in localStorage. @param {string} columnId - Die Spalten-ID, in der die Aufgabe gespeichert werden soll. @param {Object} newTask - Die neue Aufgabe, die gespeichert wird. */
@@ -133,17 +139,20 @@ function clearDescriptionError() { descriptionError.innerHTML = "";
 function clearDateError() { dateError.innerHTML = "";
 }
 
-/** Fügt eine neue Aufgabe hinzu und speichert sie. */
-async function addTask() { const title = getFormInputValue("title-input");
-const description = getFormInputValue("description");
-const dueDate = getFormInputValue("date-input");
-const priority = selectedPriority || "medium";
-const category = selectedCategory;
-const newTask = createNewTask( title, description, dueDate, priority, category, subtaskList, selectedUsers );
-const currentColumn = localStorage.getItem("currentColumn") || "triage";
-saveTaskToLocalStorage(currentColumn, newTask);
-await saveColumnToFirebase(currentColumn);
-window.location.href = "board.html";
+/** Creates and saves a new task in Triage. */
+async function addTask() {
+  const task = createNewTask(
+    getFormInputValue("title-input"), getFormInputValue("description"),
+    getFormInputValue("date-input"), selectedPriority || "medium",
+    selectedCategory, subtaskList, selectedUsers
+  );
+  try {
+    await saveTaskToFirebase(task);
+    saveTaskToLocalStorage("triage", task);
+    window.location.href = "board.html";
+  } catch (error) {
+    alert("Task could not be saved: " + error.message);
+  }
 }
 
 /**
@@ -159,12 +168,9 @@ dropDownArrowCategory.src = "../Assets/arrow_drop_downaa (1).png";
 categoryState = 1;
 } };
 
-/** Zeigt eine Nachricht an, dass eine Aufgabe erfolgreich hinzugefügt wurde. */
-function addTaskMsg() { let msgContainer = document.getElementById("add-task-msg");
-msgContainer.style.display = "flex";
-setTimeout(() => { msgContainer.style.display = "none";
-addTask();
-}, 2000);
+/** Saves the task before navigating to the board. */
+async function addTaskMsg() {
+  await addTask();
 }
 
 /** Schaltet den Abschlussstatus einer Unteraufgabe um (erledigt/nicht erledigt). @param {number} index - Der Index der Unteraufgabe in der Liste. */

@@ -120,13 +120,20 @@ return;
 } else { modalFooter.innerHTML = createEditAndDeleteButtonsHTML();
 } }
 
-/** Saves changes made to a task. */
-async function saveTaskChanges() { if (!validateModalInputs()) return;
-const updatedTask = gatherUpdatedTaskDetails();
-const column = updateTaskInLocalStorage(updatedTask);
-if (column) { await saveColumnToFirebase(column);
-} refreshBoard();
-closeTaskModal();
+/** Saves task changes while preserving creator and status information. */
+async function saveTaskChanges() {
+  if (!validateModalInputs()) return;
+  const updated = gatherUpdatedTaskDetails();
+  const original = getCurrentTask();
+  if (!original) return;
+  try {
+    await patchBoardTask(updated.id, updated);
+    updateTaskInLocalStorage({ ...original, ...updated });
+    refreshBoard();
+    closeTaskModal();
+  } catch (error) {
+    alert("Task could not be saved: " + error.message);
+  }
 }
 
 /** Refreshes the task board UI. */

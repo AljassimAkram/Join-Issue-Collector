@@ -197,7 +197,6 @@ input::placeholder {
   padding-right: 16px;
 }
 
-/* Dropdown-Inhalt */
 .category-options {
   width: 100%;
   border-radius: 8px;
@@ -206,7 +205,6 @@ input::placeholder {
   z-index: 10;
   padding: 5px 0;
   border: none;
-  /* Entfernt den Rahmen */
   position: absolute;
   top: 80px;
 }
@@ -215,7 +213,6 @@ input::placeholder {
   padding: 10px;
   cursor: pointer;
   border: none;
-  /* Kein Rahmen um die Optionen */
   border-radius: 0;
 }
 
@@ -227,7 +224,6 @@ input::placeholder {
   align-items: center;
 }
 
-/* Versteckt */
 .hidden {
   display: none;
 }
@@ -484,6 +480,9 @@ input::placeholder {
 
   .btn-prio-medium {
     width: 121px;
+    height: 41px;
+    border-radius: 8px;
+    box-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
   }
 
   .btn-prio-low {

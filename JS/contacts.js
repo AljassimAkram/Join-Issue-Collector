@@ -1,9 +1,3 @@
-/**
- * Saves contacts to local storage.
- */
-function saveContactsToLocalStorage() {
-  localStorage.setItem("contacts", JSON.stringify(loadedContacts));
-}
 
 /**
  * Removes duplicate contacts by email.
@@ -186,13 +180,18 @@ function getInitial(name) {
   return name ? name[0].toUpperCase() : "";
 }
 
-/**
- * Deletes a contact.
- */
-function deleteContact(index) {
-  loadedContacts.splice(index, 1);
-  saveContactsToLocalStorage();
-  renderContacts();
-  closeEditContactOverlay(index);
-  closeContactDetailsOverlay();
+/** Deletes a contact from Firebase and local storage. */
+async function deleteContact(index) {
+  const contact = loadedContacts[index];
+  if (!contact?.id) return;
+  try {
+    await removeBoardContact(contact.id);
+    loadedContacts.splice(index, 1);
+    saveContactsToLocalStorage();
+    renderContacts();
+    closeEditContactOverlay(index);
+    closeContactDetailsOverlay();
+  } catch (error) {
+    alert("Contact deletion failed: " + error.message);
+  }
 }
