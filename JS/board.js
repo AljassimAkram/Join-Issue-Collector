@@ -3,141 +3,235 @@ let searchText = "";
 let currentTaskId = null;
 let draggedTaskId = null;
 
-/** Loads tasks from local storage for a given column. @param {string} columnId - The column ID. */
-function loadTasks(columnId) { const container = document.getElementById(`${columnId}-tasks`);
-container.innerHTML = "";
-const tasks = JSON.parse(localStorage.getItem(columnId)) || [];
-tasks.forEach((task) => { container.innerHTML += renderTask(task);
-showSubtaskProgress(task);
-});
-updateTaskVisibilityById(columnId);
+/** Loads tasks for a board column. @param {string} columnId - Column ID. */
+function loadTasks(columnId) {
+  const container = document.getElementById(`${columnId}-tasks`);
+  if (!container) return;
+  container.innerHTML = "";
+  for (const task of getTasksFromStorage(columnId)) {
+    container.insertAdjacentHTML("beforeend", renderTask(task));
+    showSubtaskProgress(task);
+  }
+  updateTaskVisibilityById(columnId);
 }
 
-/** Dokumentiert die Funktion toggleMoveMenu. */
-function toggleMoveMenu(taskId, event) { event.stopPropagation();
-const button = event.currentTarget;
-const area = button.closest(".move-task-area");
-const menu = area.querySelector(".move-task-menu");
-document.querySelectorAll(".move-task-menu").forEach((item) => { if (item !== menu) { item.classList.remove("show");
-} });
-menu.classList.toggle("show");
+/** Closes all move menus except the specified menu. @param {HTMLElement|null} menu - Menu to keep open. */
+function closeBoardMoveMenus(menu = null) {
+  for (const item of document.querySelectorAll(".move-task-menu")) {
+    if (item !== menu) item.classList.remove("show");
+  }
 }
 
-/** Dokumentiert die Funktion closeMoveMenuOnOutsideClick. */
-function closeMoveMenuOnOutsideClick(event) { const clickedInsideMoveMenu = event.target.closest(".move-task-area");
-if (!clickedInsideMoveMenu) { document.querySelectorAll(".move-task-menu").forEach((menu) => { menu.classList.remove("show");
-});
-} }
+/** Toggles a task's move menu. @param {string} taskId - Task ID. @param {Event} event - Click event. */
+function toggleMoveMenu(taskId, event) {
+  event.stopPropagation();
+  const area = event.currentTarget.closest(".move-task-area");
+  const menu = area?.querySelector(".move-task-menu");
+  if (!menu) return;
+  closeBoardMoveMenus(menu);
+  menu.classList.toggle("show");
+}
+
+/** Closes move menus on outside clicks. @param {Event} event - Click event. */
+function closeMoveMenuOnOutsideClick(event) {
+  if (!event.target.closest(".move-task-area")) {
+    closeBoardMoveMenus();
+  }
+}
 
 document.addEventListener("click", closeMoveMenuOnOutsideClick);
 
-/** Gets the priority text from a task element. @param {HTMLElement} taskElement - The task element. @returns {string} - Priority text. */
-function getPriorityText(taskElement) { return taskElement.querySelector(".user-container p img") ? taskElement .querySelector(".user-container p img") .alt.replace(" Priority", "") : taskElement.querySelector(".user-container p").innerText.trim();
+/** Gets priority text from a task card. @param {HTMLElement} taskElement - Task card. @returns {string} Priority text. */
+function getPriorityText(taskElement) {
+  const icon = taskElement.querySelector(".user-container p img");
+  const text = taskElement.querySelector(".user-container p");
+  return icon ? icon.alt.replace(" Priority", "") : text?.innerText.trim() || "";
 }
 
-/** Returns the priority icon based on priority text. @param {string} priorityText - Priority level. @returns {string} - Icon path. */
-function getPriorityIcon(priorityText) { switch (priorityText.toLowerCase()) { case "low": return "../Assets/prio_low.png";
-case "medium": return "../Assets/prio_medium_orang.png";
-case "urgent": return "../Assets/prio_urgent.png";
-default: return "../Assets/prio_medium_orang.png";
-} }
-
-/** Retrieves assigned users from a task element. @param {HTMLElement} taskElement - The task element. @returns {Array<{name: string, color: string}>} - Assigned users. */
-function getAssignedUsers(taskElement) { return Array.from(taskElement.querySelectorAll(".user-avatar")).map( (user) => ({ name: user.innerText.trim(), color: user.style.backgroundColor, }) );
+/** Gets a priority icon path. @param {string} priorityText - Priority level. @returns {string} Icon path. */
+function getPriorityIcon(priorityText) {
+  switch (priorityText.toLowerCase()) {
+    case "low":
+      return "../Assets/prio_low.png";
+    case "urgent":
+      return "../Assets/prio_urgent.png";
+    case "medium":
+    default:
+      return "../Assets/prio_medium_orang.png";
+  }
 }
 
-/** Creates a task object from an element. @param {HTMLElement} taskElement - The task element. @param {string} taskId - Task ID. @returns {Object} - Task object. */
-function createTaskObject(taskElement, taskId) { const priorityText = getPriorityText(taskElement);
-return { id: taskId, title: taskElement.querySelector("h4").innerText, description: taskElement.querySelector("p").innerText, priority: priorityText, priorityIcon: getPriorityIcon(priorityText), category: taskElement.querySelector(".category-label").innerText.trim(), assignedUsers: getAssignedUsers(taskElement), subtasks: taskElement.subtasks || [], completedSubtasks: taskElement.completedSubtasks || [] };
+/** Reads assigned users from a task card. @param {HTMLElement} taskElement - Task card. @returns {Array} Assigned users. */
+function getAssignedUsers(taskElement) {
+  const users = [];
+  for (const user of taskElement.querySelectorAll(".user-avatar")) {
+    users.push({
+      name: user.innerText.trim(),
+      color: user.style.backgroundColor,
+    });
+  }
+  return users;
 }
 
-/** Saves a task to local storage. @param {string} columnId - Column ID. @param {HTMLElement} taskElement - Task element. @param {string} taskId - Task ID. */
-function saveTaskToLocalStorage(columnId, taskElement, taskId) { const tasks = JSON.parse(localStorage.getItem(columnId)) || [];
-if (!tasks.find((task) => task.id === taskId)) { const newTask = createTaskObject(taskElement, taskId);
-tasks.push(newTask);
-localStorage.setItem(columnId, JSON.stringify(tasks));
-} }
-
-/** Updates task visibility in a column. @param {string} columnId - Column ID. */
-function updateTaskVisibilityById(columnId) { const container = document.getElementById(`${columnId}-tasks`);
-const taskList = document.querySelector(`#${columnId} .task-list`);
-const tasks = JSON.parse(localStorage.getItem(columnId)) || [];
-taskList.style.display = tasks.length > 0 ? "none" : "block";
-const visibleTasks = container.querySelectorAll( '.user-card:not([style*="display: none"])' );
-taskList.style.display = visibleTasks.length === 0 ? "block" : "none";
+/** Creates a task object from a card. @param {HTMLElement} taskElement - Task card. @param {string} taskId - Task ID. @returns {Object} Task data. */
+function createTaskObject(taskElement, taskId) {
+  const priorityText = getPriorityText(taskElement);
+  return {
+    id: taskId,
+    title: taskElement.querySelector("h4").innerText,
+    description: taskElement.querySelector("p").innerText,
+    priority: priorityText,
+    priorityIcon: getPriorityIcon(priorityText),
+    category: taskElement.querySelector(".category-label").innerText.trim(),
+    assignedUsers: getAssignedUsers(taskElement),
+    subtasks: taskElement.subtasks || [],
+    completedSubtasks: taskElement.completedSubtasks || [],
+  };
 }
 
-/** Filters tasks based on search input. @param {string} searchText - Search text. */
-function filterTasksBySearch(searchText) { document.querySelectorAll(".user-card").forEach((task) => { const taskTitle = task.querySelector("h4")?.textContent.toLowerCase() || "";
-task.style.display = searchText.length < 3 || taskTitle.includes(searchText) ? "block" : "none";
-});
+/** Saves a new task locally. @param {string} columnId - Column ID. @param {HTMLElement} taskElement - Task card. @param {string} taskId - Task ID. */
+function saveTaskToLocalStorage(columnId, taskElement, taskId) {
+  const tasks = getTasksFromStorage(columnId);
+  if (findTaskById(tasks, taskId)) return;
+  tasks.push(createTaskObject(taskElement, taskId));
+  saveTasksToStorage(columnId, tasks);
 }
 
-/** Searches tasks from the task search input. */
-function searchFromSearchTaskInput() { const searchInput = document.querySelector("#searchTask");
-const searchText = searchInput && searchInput.offsetParent !== null ? searchInput.value.trim().toLowerCase() : "";
-filterTasksBySearch(searchText);
-["triage", "todo", "in-progress", "await-feedback", "done"].forEach( updateTaskVisibilityById );
+/** Updates the empty-column message. @param {string} columnId - Column ID. */
+function updateTaskVisibilityById(columnId) {
+  const container = document.getElementById(`${columnId}-tasks`);
+  const taskList = document.querySelector(`#${columnId} .task-list`);
+  if (!container || !taskList) return;
+  const visibleTasks = container.querySelectorAll(
+    '.user-card:not([style*="display: none"])',
+  );
+  taskList.style.display = visibleTasks.length === 0 ? "block" : "none";
 }
 
-/** Searches tasks from the general search input. */
-function searchFromSearchInput() { const searchInput = document.querySelector("#search");
-const searchText = searchInput && searchInput.offsetParent !== null ? searchInput.value.trim().toLowerCase() : "";
-filterTasksBySearch(searchText);
-["triage", "todo", "in-progress", "await-feedback", "done"].forEach( updateTaskVisibilityById );
+/** Filters task cards by title. @param {string} searchText - Search text. */
+function filterTasksBySearch(searchText) {
+  for (const task of document.querySelectorAll(".user-card")) {
+    const title = task.querySelector("h4")?.textContent.toLowerCase() || "";
+    const visible = searchText.length < 3 || title.includes(searchText);
+    task.style.display = visible ? "block" : "none";
+  }
 }
 
-/**
- * Loads tasks when the page loads.
- */
-window.addEventListener("load", async function () { await fetchAndStoreTasks();
-[ "triage", "todo", "in-progress", "await-feedback", "done" ].forEach(loadTasks);
-});
-
-/** Formats a date string as DD/MM/YYYY. @param {string} dateString - Date string. @returns {string} - Formatted date or error message. */
-function formatDate(dateString) { if (!dateString) { return "Datum nicht verfügbar";
-} const [year, month, day] = dateString.split("-");
-if (!year || !month || !day) { console.warn("Ungültiges Datumsformat:", dateString);
-return "Ungültiges Datum";
-} return `${day}/${month}/${year}`;
+/** Reads a visible search input and updates the board. @param {string} selector - Input selector. */
+function searchBoardInput(selector) {
+  const input = document.querySelector(selector);
+  const searchText = input && input.offsetParent !== null
+    ? input.value.trim().toLowerCase()
+    : "";
+  filterTasksBySearch(searchText);
+  BOARD_COLUMNS.forEach(updateTaskVisibilityById);
 }
 
-/** Formats priority display with text and icon. @param {string} priorityText - Priority level. @returns {string} - HTML string. */
-function formatPriority(priorityText) { const priorityIcon = getPriorityIcon(priorityText);
-return `<span class="priority-text">${priorityText}</span> <img src="${priorityIcon}" alt="${priorityText} Priority Icon" class="priority-icon">`;
+/** Searches tasks using the desktop search input. */
+function searchFromSearchTaskInput() {
+  searchBoardInput("#searchTask");
 }
 
-/** Renders assigned users as HTML. @param {Array<{name: string, color: string}>} users - Assigned users. @returns {string} - HTML string. */
-function renderAssignedUsers(users) { if (!Array.isArray(users) || users.length === 0) { return "<p>Keine Benutzer zugewiesen</p>";
-} return users .map( (user) => ` <div class="user-item"> <div class="user-avatar" style="background-color: ${user.color || "#ccc"};" > ${ user.name ? user.name .split(" ") .map(name => name[0]) .join("") .toUpperCase() : "?" } </div> <span class="user-name"> ${user.name || "Unbekannt"} </span> </div> ` ) .join("");
+/** Searches tasks using the general search input. */
+function searchFromSearchInput() {
+  searchBoardInput("#search");
 }
 
-/** Retrieves category style. @param {string} category - Category name. @returns {Object} - Category text and class. */
-function getCategoryStyle(category) { const categoryStyles = { "User Story": { text: "User Story", class: "user-story",}, "Technical Task": { text: "Technical Task", class: "technical-task",}, };
-return categoryStyles[category] || { text: "Uncategorized", class: "uncategorized", };
+/** Fetches stored tasks and renders every board column. @returns {Promise<void>} */
+async function initializeBoardTasks() {
+  await fetchAndStoreTasks();
+  BOARD_COLUMNS.forEach(loadTasks);
 }
 
-/** Sets category style for an element. @param {string} elementId - Element ID. @param {string} category - Category name. */
-function setCategoryStyle(elementId, category) { const element = document.getElementById(elementId);
-if (!element) return;
-const style = getCategoryStyle(category);
-element.innerText = style.text;
-element.className = style.class;
+window.addEventListener("load", initializeBoardTasks);
+
+/** Formats a date as DD/MM/YYYY. @param {string} dateString - Date string. @returns {string} Formatted date. */
+function formatDate(dateString) {
+  if (!dateString) return "Datum nicht verfügbar";
+  const [year, month, day] = dateString.split("-");
+  if (!year || !month || !day) {
+    console.warn("Ungültiges Datumsformat:", dateString);
+    return "Ungültiges Datum";
+  }
+  return `${day}/${month}/${year}`;
 }
 
-/** Opens task input page for a column. @param {string} columnId - Column ID. */
-function openInputPage(columnId) { localStorage.setItem("currentColumn", columnId);
-if (window.innerWidth <= 830) { window.location.href = "add-task.html";
-return;
-} renderAddTask();
+/** Renders a priority label and icon. @param {string} priorityText - Priority level. @returns {string} HTML markup. */
+function formatPriority(priorityText) {
+  const priorityIcon = getPriorityIcon(priorityText);
+  const text = escapeBoardText(priorityText);
+  return `<span class="priority-text">${text}</span>
+    <img src="${priorityIcon}" alt="${text} Priority Icon" class="priority-icon">`;
 }
 
-/** Renders the add task input form. */
-function renderAddTask() { let hero = document.getElementById("hero");
-hero.style.display = "flex";
+/** Creates initials from a name. @param {string} name - User name. @returns {string} Initials. */
+function getBoardDetailInitials(name) {
+  if (!name) return "?";
+  let initials = "";
+  for (const part of name.split(" ")) {
+    initials += part.charAt(0);
+  }
+  return initials.toUpperCase() || "?";
 }
 
-/** Saves the completion status of a subtask. */
+/** Renders one assigned user in the task details. @param {Object} user - Assigned user. @returns {string} HTML markup. */
+function renderBoardDetailUser(user) {
+  const color = getBoardColor(user.color || "#ccc");
+  const initials = escapeBoardText(getBoardDetailInitials(user.name));
+  const name = escapeBoardText(user.name || "Unbekannt");
+  return `<div class="user-item">
+    <div class="user-avatar" style="background-color: ${color};">
+      ${initials}
+    </div>
+    <span class="user-name">${name}</span>
+  </div>`;
+}
+
+/** Renders assigned users in task details. @param {Array} users - Assigned users. @returns {string} HTML markup. */
+function renderAssignedUsers(users) {
+  if (!Array.isArray(users) || users.length === 0) {
+    return "<p>Keine Benutzer zugewiesen</p>";
+  }
+  return users.map(renderBoardDetailUser).join("");
+}
+
+/** Gets a task's category style. @param {string} category - Category name. @returns {Object} Category style. */
+function getCategoryStyle(category) {
+  if (category === "User Story") {
+    return { text: "User Story", class: "user-story" };
+  }
+  if (category === "Technical Task") {
+    return { text: "Technical Task", class: "technical-task" };
+  }
+  return { text: "Uncategorized", class: "uncategorized" };
+}
+
+/** Applies a category style. @param {string} elementId - Element ID. @param {string} category - Category name. */
+function setCategoryStyle(elementId, category) {
+  const element = document.getElementById(elementId);
+  if (!element) return;
+  const style = getCategoryStyle(category);
+  element.innerText = style.text;
+  element.className = style.class;
+}
+
+/** Opens the add-task form for a column. @param {string} columnId - Column ID. */
+function openInputPage(columnId) {
+  localStorage.setItem("currentColumn", columnId);
+  if (window.innerWidth <= 830) {
+    window.location.href = "add-task.html";
+    return;
+  }
+  renderAddTask();
+}
+
+/** Shows the add-task overlay. */
+function renderAddTask() {
+  const hero = document.getElementById("hero");
+  if (hero) hero.style.display = "flex";
+}
+
+/** Saves a subtask completion change. @param {string} taskId - Task ID. @param {number} subtaskIndex - Subtask index. */
 async function toggleSubtaskCompletion(taskId, subtaskIndex) {
   const column = findTaskColumn(taskId);
   const tasks = getTasksFromStorage(column);
@@ -153,32 +247,46 @@ async function toggleSubtaskCompletion(taskId, subtaskIndex) {
   }
 }
 
-/** Retrieves tasks from local storage for a column. @param {string} columnId - Column ID. @returns {Array} - List of tasks. */
-function getTasksFromStorage(columnId) { return JSON.parse(localStorage.getItem(columnId)) || [];
+/** Reads tasks from local storage. @param {string} columnId - Column ID. @returns {Array} Tasks. */
+function getTasksFromStorage(columnId) {
+  return JSON.parse(localStorage.getItem(columnId)) || [];
 }
 
-/** Saves tasks to local storage. @param {string} columnId - Column ID. @param {Array} tasks - Task list. */
-function saveTasksToStorage(columnId, tasks) { localStorage.setItem(columnId, JSON.stringify(tasks));
+/** Saves tasks to local storage. @param {string} columnId - Column ID. @param {Array} tasks - Tasks. */
+function saveTasksToStorage(columnId, tasks) {
+  localStorage.setItem(columnId, JSON.stringify(tasks));
 }
 
-/** Dokumentiert die Funktion findTaskById. */
-function findTaskById(tasks, taskId) { return tasks.find((t) => t.id === taskId);
+/** Finds a task by ID. @param {Array} tasks - Tasks. @param {string} taskId - Task ID. @returns {Object|undefined} Matching task. */
+function findTaskById(tasks, taskId) {
+  for (const task of tasks) {
+    if (task.id === taskId) return task;
+  }
 }
 
-/** Dokumentiert die Funktion updateSubtaskCompletion. */
-function updateSubtaskCompletion(task, subtaskIndex) { if (!Array.isArray(task.completedSubtasks)) { task.completedSubtasks = [];
-} if (task.completedSubtasks.includes(subtaskIndex)) { task.completedSubtasks = task.completedSubtasks.filter( (i) => i !== subtaskIndex );
-} else { task.completedSubtasks.push(subtaskIndex);
-} }
+/** Toggles a subtask's completion status. @param {Object} task - Task. @param {number} subtaskIndex - Subtask index. */
+function updateSubtaskCompletion(task, subtaskIndex) {
+  if (!Array.isArray(task.completedSubtasks)) task.completedSubtasks = [];
+  const completed = task.completedSubtasks;
+  if (!completed.includes(subtaskIndex)) {
+    completed.push(subtaskIndex);
+    return;
+  }
+  for (let i = completed.length - 1; i >= 0; i--) {
+    if (completed[i] === subtaskIndex) completed.splice(i, 1);
+  }
+}
 
-/** Dokumentiert die Funktion updateTaskElement. */
-function updateTaskElement(taskId, task) { const taskElement = document.getElementById(taskId);
-if (taskElement) { taskElement.outerHTML = renderTask(task);
-} }
+/** Refreshes a task card. @param {string} taskId - Task ID. @param {Object} task - Task. */
+function updateTaskElement(taskId, task) {
+  const taskElement = document.getElementById(taskId);
+  if (taskElement) taskElement.outerHTML = renderTask(task);
+}
 
-/** Finds the column ID for a given task. @param {string} taskId - Task ID. @returns {string|null} - Column ID or null. */
-function findTaskColumn(taskId) { const columns = ["triage", "todo", "in-progress", "await-feedback", "done"];
-for (let column of columns) { let tasks = JSON.parse(localStorage.getItem(column)) || [];
-if (tasks.some((task) => task.id === taskId)) { return column;
-} } return null;
+/** Finds a task's column. @param {string} taskId - Task ID. @returns {string|null} Column ID or null. */
+function findTaskColumn(taskId) {
+  for (const column of BOARD_COLUMNS) {
+    if (findTaskById(getTasksFromStorage(column), taskId)) return column;
+  }
+  return null;
 }

@@ -1,28 +1,21 @@
-/**
- * Opens contact details.
- */
+/** Opens contact details. @param {number} index - Contact index. */
 function openContactDetailsOverlay(index) {
+  if (!loadedContacts[index]) return;
   removeActiveContact();
   openContactDetailsByScreen(index);
   setActiveContact(index);
   hideContactsOnMobile();
 }
 
-/**
- * Removes active contact style.
- */
+/** Removes the active contact style. */
 function removeActiveContact() {
-  const contacts = document.querySelectorAll(
-    '[id^="contact-id-"]'
-  );
-  contacts.forEach((contact) => {
+  const contacts = document.querySelectorAll('[id^="contact-id-"]');
+  for (const contact of contacts) {
     contact.classList.remove("darkgray-bg");
-  });
+  }
 }
 
-/**
- * Opens details for screen size.
- */
+/** Opens contact details for the current screen size. @param {number} index - Contact index. */
 function openContactDetailsByScreen(index) {
   if (window.innerWidth < 1180) {
     openMobileContactDetails(index);
@@ -31,97 +24,63 @@ function openContactDetailsByScreen(index) {
   openDesktopContactDetails(index);
 }
 
-/**
- * Marks contact as active.
- */
+/** Marks a contact as active. @param {number} index - Contact index. */
 function setActiveContact(index) {
-  const contact = document.getElementById(
-    `contact-id-${index}`
-  );
-  if (!contact) return;
-  contact.classList.add("darkgray-bg");
+  const contact = document.getElementById(`contact-id-${index}`);
+  if (contact) contact.classList.add("darkgray-bg");
 }
 
-/**
- * Opens mobile contact details.
- */
+/** Opens mobile contact details. @param {number} index - Contact index. */
 function openMobileContactDetails(index) {
   hideContactList();
   setMobileContactDetail(index);
   setMobileEditOverlay(index);
 }
 
-/**
- * Hides contact list.
- */
+/** Hides the contact list. */
 function hideContactList() {
-  document
-    .getElementById("contacts")
-    .classList.add("d-none");
+  document.getElementById("contacts")?.classList.add("d-none");
 }
 
-/**
- * Sets mobile contact detail.
- */
+/** Displays mobile contact details. @param {number} index - Contact index. */
 function setMobileContactDetail(index) {
-  const detail = document.getElementById(
-    "contact-details-wrapper-id"
-  );
+  const detail = document.getElementById("contact-details-wrapper-id");
+  if (!detail) return;
   detail.classList.remove("contact-detail-hidden");
   detail.innerHTML = HTMLopenContactDetailsOverlayMobile(index);
 }
 
-/**
- * Sets mobile edit overlay.
- */
+/** Renders the mobile edit overlay. @param {number} index - Contact index. */
 function setMobileEditOverlay(index) {
-  const edit = document.getElementById(
-    "edit-contact-details-overlay-id"
-  );
-  edit.innerHTML = HTMLEditOverlay(index);
+  const edit = document.getElementById("edit-contact-details-overlay-id");
+  if (edit) edit.innerHTML = HTMLEditOverlay(index);
 }
 
-/**
- * Opens desktop contact details.
- */
+/** Opens desktop contact details. @param {number} index - Contact index. */
 function openDesktopContactDetails(index) {
   setDesktopContactDetail(index);
   setDesktopEditOverlay(index);
 }
 
-/**
- * Sets desktop contact detail.
- */
+/** Displays desktop contact details. @param {number} index - Contact index. */
 function setDesktopContactDetail(index) {
-  const detail = document.getElementById(
-    "contact-details-wrapper-id"
-  );
-  detail.innerHTML = HTMLopenContactDetailsOverlay(index);
+  const detail = document.getElementById("contact-details-wrapper-id");
+  if (detail) detail.innerHTML = HTMLopenContactDetailsOverlay(index);
 }
 
-/**
- * Sets desktop edit overlay.
- */
+/** Renders the desktop edit overlay. @param {number} index - Contact index. */
 function setDesktopEditOverlay(index) {
-  const edit = document.getElementById(
-    "edit-contact-details-overlay-id"
-  );
-  edit.innerHTML = HTMLEditOverlayDesktop(index);
+  const edit = document.getElementById("edit-contact-details-overlay-id");
+  if (edit) edit.innerHTML = HTMLEditOverlayDesktop(index);
 }
 
-/**
- * Hides contacts on mobile.
- */
+/** Hides the contact wrapper on small screens. */
 function hideContactsOnMobile() {
   if (window.innerWidth > 830) return;
-  document
-    .querySelector(".contacts-wrapper")
-    .classList.add("d-none");
+  document.querySelector(".contacts-wrapper")?.classList.add("d-none");
 }
 
-/**
- * Closes contact details.
- */
+/** Closes contact details and restores the list. */
 function closeContactDetailsOverlay() {
   showContactList();
   hideContactDetails();
@@ -130,37 +89,24 @@ function closeContactDetailsOverlay() {
   showContactsOnMobile();
 }
 
-/**
- * Shows contact list.
- */
+/** Shows the contact list. */
 function showContactList() {
-  document
-    .getElementById("contacts")
-    .classList.remove("d-none");
+  document.getElementById("contacts")?.classList.remove("d-none");
 }
 
-/**
- * Hides contact details.
- */
+/** Hides the contact details. */
 function hideContactDetails() {
-  document
-    .getElementById("contact-details-wrapper-id")
-    .classList.add("contact-detail-hidden");
+  const detail = document.getElementById("contact-details-wrapper-id");
+  detail?.classList.add("contact-detail-hidden");
 }
 
-/**
- * Shows contacts on mobile.
- */
+/** Restores the contact wrapper. */
 function showContactsOnMobile() {
   if (window.innerWidth > 830) return;
-  document
-    .querySelector(".contacts-wrapper")
-    .classList.remove("d-none");
+  document.querySelector(".contacts-wrapper")?.classList.remove("d-none");
 }
 
-/**
- * Starts success animation.
- */
+/** Starts the contact creation success animation. */
 function startAnimation() {
   const flyingDiv = document.getElementById("flying-div-id");
   if (!flyingDiv) return;
@@ -168,64 +114,56 @@ function startAnimation() {
   hideFlyingDivLater(flyingDiv);
 }
 
-/**
- * Shows animation.
- */
+/** Prepares the success animation. @param {HTMLElement} flyingDiv - Animation element. */
 function showFlyingDiv(flyingDiv) {
   flyingDiv.classList.remove("d-none", "disappear");
-  setTimeout(() => {
-    flyingDiv.classList.add("visible");
-  }, 10);
+  setTimeout(markFlyingDivVisible, 10, flyingDiv);
 }
 
-/**
- * Hides animation later.
- */
+/** Makes the success animation visible. @param {HTMLElement} flyingDiv - Animation element. */
+function markFlyingDivVisible(flyingDiv) {
+  flyingDiv.classList.add("visible");
+}
+
+/** Schedules the animation to disappear. @param {HTMLElement} flyingDiv - Animation element. */
 function hideFlyingDivLater(flyingDiv) {
-  setTimeout(() => {
-    flyingDiv.classList.remove("visible");
-    flyingDiv.classList.add("disappear");
-    removeFlyingDiv(flyingDiv);
-  }, 3000);
+  setTimeout(beginFlyingDivHide, 3000, flyingDiv);
 }
 
-/**
- * Removes animation.
- */
+/** Starts the disappearance animation. @param {HTMLElement} flyingDiv - Animation element. */
+function beginFlyingDivHide(flyingDiv) {
+  flyingDiv.classList.remove("visible");
+  flyingDiv.classList.add("disappear");
+  removeFlyingDiv(flyingDiv);
+}
+
+/** Schedules removal of the animation. @param {HTMLElement} flyingDiv - Animation element. */
 function removeFlyingDiv(flyingDiv) {
-  setTimeout(() => {
-    flyingDiv.classList.add("d-none");
-  }, 500);
+  setTimeout(finishFlyingDivAnimation, 500, flyingDiv);
 }
 
-/**
- * Shows edit/delete menu.
- */
+/** Hides the animation element. @param {HTMLElement} flyingDiv - Animation element. */
+function finishFlyingDivAnimation(flyingDiv) {
+  flyingDiv.classList.add("d-none");
+}
+
+/** Shows the edit and delete menu. */
 function showEditDeleteDiv() {
   toggleEditDeleteDiv(false);
 }
 
-/**
- * Hides edit/delete menu.
- */
+/** Hides the edit and delete menu. */
 function hideEditDeleteDiv() {
   toggleEditDeleteDiv(true);
 }
 
-/**
- * Toggles edit/delete menu.
- */
+/** Updates edit and delete menu visibility. @param {boolean} hidden - Hidden state. */
 function toggleEditDeleteDiv(hidden) {
-  const element = document.getElementById(
-    "edit-delete-div-id"
-  );
-  if (!element) return;
-  element.classList.toggle("d-none", hidden);
+  const element = document.getElementById("edit-delete-div-id");
+  if (element) element.classList.toggle("d-none", hidden);
 }
 
-/**
- * Opens contact from URL.
- */
+/** Opens a contact specified in the URL. */
 function openContactFromUrl() {
   const value = getContactUrlValue();
   if (!value) return;
@@ -235,29 +173,24 @@ function openContactFromUrl() {
   clearContactUrl();
 }
 
-/**
- * Gets contact from URL.
- */
+/** Gets the contact parameter from the URL. @returns {string} Contact name or email. */
 function getContactUrlValue() {
   const params = new URLSearchParams(window.location.search);
-  return params.get("contact")?.toLowerCase() || "";
+  return params.get("contact")?.trim().toLowerCase() || "";
 }
 
-/**
- * Finds contact by name or email.
- */
+/** Finds a contact by email or name. @param {string} value - Search value. @returns {number} Contact index or -1. */
 function findContactIndex(value) {
-  return loadedContacts.findIndex((contact) => {
-    return contact.email?.toLowerCase() === value ||
-      contact.name?.toLowerCase() === value;
-  });
+  for (let index = 0; index < loadedContacts.length; index++) {
+    const contact = loadedContacts[index];
+    const email = contact.email?.trim().toLowerCase();
+    const name = contact.name?.trim().toLowerCase();
+    if (email === value || name === value) return index;
+  }
+  return -1;
 }
 
-/**
- * Clears contact URL parameter.
- */
+/** Removes the contact parameter from the URL. */
 function clearContactUrl() {
-  window.history.replaceState(
-    {}, "", window.location.pathname
-  );
+  window.history.replaceState({}, "", window.location.pathname);
 }

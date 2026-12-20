@@ -2,6 +2,7 @@ const FIREBASE_URL =
   "https://join-aj-default-rtdb.europe-west1.firebasedatabase.app/";
 
 const MAX_REQUESTS_PER_DAY = 10;
+const REQUEST_COUNTER_TIMEOUT = 10000;
 
 /**
  * Returns the current date in the Europe/Berlin time zone.
@@ -12,41 +13,66 @@ function getTodayKey() {
     timeZone: "Europe/Berlin",
     year: "numeric",
     month: "2-digit",
-    day: "2-digit"
+    day: "2-digit",
   }).format(new Date());
 }
 
 /**
- * Returns the currently stored stakeholder email.
- * @returns {string} User email.
+ * Gets the stored stakeholder email.
+ * @returns {string} Email address.
  */
 function getCurrentUserEmail() {
-  return localStorage.getItem("issueCollectorEmail") || "";
+  try {
+    return localStorage.getItem("issueCollectorEmail") || "";
+  } catch {
+    return "";
+  }
 }
 
 /**
- * Converts an email into a Firebase-safe key.
- * @param {string} email - User email.
- * @returns {string} Firebase-safe email key.
+ * Creates a legacy Firebase-compatible email key.
+ * @param {string} email - Email address.
+ * @returns {string} Sanitized key.
  */
 function getEmailKey(email) {
-  return email
-    .trim()
-    .toLowerCase()
-    .replace(/\./g, "_");
+  if (typeof email !== "string") return "";
+  return email.trim().toLowerCase().replace(/[.$#\[\]/\x00-\x1f\x7f]/g, "_");
 }
 
 /**
- * Builds the URL for the global daily request counter.
- * @returns {string} Firebase counter URL.
+ * Builds the global daily request counter URL.
+ * @returns {string} Counter URL.
  */
 function getRequestCountUrl() {
-  const today = getTodayKey();
-  return `${FIREBASE_URL}issueCollectorUsage/${today}/count.json`;
+  return `${FIREBASE_URL}issueCollectorUsage/${getTodayKey()}/count.json`;
 }
 
 /**
- * Loads the global daily request count from Firebase.
+ * Checks whether a request count is valid.
+ * @param {unknown} count - Counter value.
+ * @returns {boolean} Valid counter.
+ */
+function isValidRequestCount(count) {
+  return Number.isSafeInteger(count) && count >= 0;
+}
+
+/**
+ * Parses the counter returned by Firebase.
+ * @param {unknown} value - Firebase counter value.
+ * @returns {number} Valid request count.
+ */
+function parseRequestCount(value) {
+  if (value === null) return 0;
+  const count = typeof value === "string" && /^\d+$/.test(value)
+    ? Number(value) : value;
+  if (!isValidRequestCount(count)) {
+    throw new Error("Invalid request counter.");
+  }
+  return count;
+}
+
+/**
+ * Loads the global daily request count.
  * @returns {Promise<number|null>} Daily count or null on failure.
  */
 async function getTodayRequestCount() {
@@ -59,58 +85,62 @@ async function getTodayRequestCount() {
 }
 
 /**
- * Fetches the global daily request count from Firebase.
- * @returns {Promise<number>} Current daily request count.
+ * Fetches the daily counter without using cached responses.
+ * @returns {Promise<number>} Current request count.
  */
 async function fetchRequestCount() {
-  const response = await fetch(getRequestCountUrl());
-
-  if (!response.ok) {
-    throw new Error("Request count could not be loaded");
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_COUNTER_TIMEOUT);
+  try {
+    const response = await fetch(getRequestCountUrl(), {
+      cache: "no-store", signal: controller.signal,
+    });
+    if (!response.ok) throw new Error("Request count could not be loaded.");
+    return parseRequestCount(await response.json());
+  } finally {
+    clearTimeout(timeout);
   }
-
-  return Number(await response.json()) || 0;
 }
 
 /**
- * Loads and displays the daily request limit.
- * @returns {Promise<void>}
+ * Updates the counter visibility.
+ * @param {boolean} visible - Visibility state.
+ */
+function setRequestCounterVisibility(visible) {
+  const counter = document.querySelector(".request-counter");
+  if (counter) counter.style.visibility = visible ? "visible" : "hidden";
+}
+
+/**
+ * Loads the request count and checks the daily limit.
+ * @returns {Promise<void>} Counter update.
  */
 async function checkDailyLimit() {
-  const counter = document.querySelector(".request-counter");
-  if (counter) counter.style.visibility = "hidden";
-
+  setRequestCounterVisibility(false);
   const count = await getTodayRequestCount();
   updateRequestCounter(count);
-
-  if (counter) counter.style.visibility = "visible";
-
-  if (count >= MAX_REQUESTS_PER_DAY) {
+  setRequestCounterVisibility(true);
+  if (isValidRequestCount(count) && count >= MAX_REQUESTS_PER_DAY) {
     window.location.href = "./stakeholder-limit.html";
   }
 }
 
 /**
- * Updates the daily request counter in the UI.
+ * Updates the daily request counter.
  * @param {number|null} count - Used requests or loading failure.
- * @returns {void}
  */
 function updateRequestCounter(count) {
   const counter = document.querySelector(".request-counter");
   if (!counter) return;
-
-  if (count === null) {
+  if (!isValidRequestCount(count)) {
     counter.textContent = "Request counter unavailable";
     return;
   }
-
-  counter.innerHTML = `
-    <strong>${count} of ${MAX_REQUESTS_PER_DAY}</strong>
-    <span>requests used today</span>
-  `;
+  const value = document.createElement("strong");
+  const label = document.createElement("span");
+  value.textContent = `${count} of ${MAX_REQUESTS_PER_DAY}`;
+  label.textContent = "requests used today";
+  counter.replaceChildren(value, document.createTextNode(" "), label);
 }
 
-document.addEventListener(
-  "DOMContentLoaded",
-  checkDailyLimit
-);
+document.addEventListener("DOMContentLoaded", checkDailyLimit);

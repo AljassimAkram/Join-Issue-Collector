@@ -1,161 +1,249 @@
-/** Retrieves subtasks and completed subtasks from a task. @param {Object} task - Task object. @returns {Object} - Subtasks and completed subtasks. */
-function getTaskSubtasks(task) { if (!task) { console.error("Kein Task gefunden, um Subtasks anzuzeigen.");
-return { subtasks: [], completedSubtasks: [] };
-} return { subtasks: task.subtasks || [], completedSubtasks: task.completedSubtasks || [], };
+let subtaskList = [];
+let completedSubtasktask = [];
+
+/** Gets a copy of task subtask data. @param {Object} task - Task. @returns {Object} Subtask data. */
+function getTaskSubtasks(task) {
+  if (!task) return { subtasks: [], completedSubtasks: [] };
+  return {
+    subtasks: Array.isArray(task.subtasks) ? [...task.subtasks] : [],
+    completedSubtasks: Array.isArray(task.completedSubtasks)
+      ? [...task.completedSubtasks]
+      : [],
+  };
 }
 
-/** Enables subtask editing in the modal. */
-function enableSubtaskEdit() { const modalSubtasks = document.getElementById("modalSubtasks");
-const task = getCurrentTask();
-const { subtasks, completedSubtasks } = getTaskSubtasks(task);
-subtaskList = subtasks;
-completedSubtasktask = completedSubtasks;
-modalSubtasks.innerHTML = createAddSubtaskHTML();
-renderExistingSubtasks();
+/** Initializes the subtask editor with draft data. */
+function enableSubtaskEdit() {
+  const container = document.getElementById("modalSubtasks");
+  if (!container) return;
+  const { subtasks, completedSubtasks } = getTaskSubtasks(getCurrentTask());
+  subtaskList = subtasks;
+  completedSubtasktask = completedSubtasks;
+  container.innerHTML = createAddSubtaskHTML();
+  renderExistingSubtasks();
 }
 
-/** Renders existing subtasks in the modal. */
-function renderExistingSubtasks() { const subtaskListContainer = document.getElementById("subtaskList");
-subtaskListContainer.innerHTML = "";
-subtaskList.forEach((subtask, index) => { const isChecked = completedSubtasktask.includes(index);
-subtaskListContainer.insertAdjacentHTML( "beforeend", generateSubtaskHTML(subtask, index, isChecked), );
-});
+/** Renders subtasks in edit mode. */
+function renderExistingSubtasks() {
+  const container = document.getElementById("subtaskList");
+  if (!container) return;
+  container.innerHTML = "";
+  for (let index = 0; index < subtaskList.length; index++) {
+    const checked = completedSubtasktask.includes(index);
+    const markup = generateSubtaskHTML(subtaskList[index], index, checked);
+    container.insertAdjacentHTML("beforeend", markup);
+  }
 }
 
-/** Updates the completion status of a subtask. @param {Object} task - Task object. @param {number} subtaskIndex - Index of the subtask. */
-function updateSubtaskCompletion(task, subtaskIndex) { if (!Array.isArray(task.completedSubtasks)) { task.completedSubtasks = [];
-} if (task.completedSubtasks.includes(subtaskIndex)) { task.completedSubtasks = task.completedSubtasks.filter( (i) => i !== subtaskIndex, );
-} else { task.completedSubtasks.push(subtaskIndex);
-} }
-
-/** Toggles completion status of a subtask by its index. @param {number} subtaskIndex - Index of the subtask. */
-function toggleSubtaskIdCompletion(subtaskIndex) { const task = getCurrentTask();
-if (!task) return;
-updateSubtaskCompletion(task, subtaskIndex);
-updateTaskInLocalStorage(task);
-renderExistingSubtasks();
+/** Checks if a draft subtask index exists. @param {number} index - Subtask index. @returns {boolean} Valid index. */
+function isValidSubtaskIndex(index) {
+  return Number.isInteger(index) && index >= 0 && index < subtaskList.length;
 }
 
-/** Adds a new subtask to the list. */
-function addSubtasks() { const newSubtaskInput = document.getElementById("newSubtask");
-const subtaskText = newSubtaskInput.value.trim();
-if (!subtaskText) { alert("Please enter a valid subtask!");
-return;
-} subtaskList.push(subtaskText);
-renderExistingSubtasks();
-newSubtaskInput.value = "";
-toggleButtonVisibility(false);
+/** Toggles a draft subtask's completion status. @param {number} subtaskIndex - Subtask index. */
+function toggleSubtaskIdCompletion(subtaskIndex) {
+  if (!isValidSubtaskIndex(subtaskIndex)) return;
+  const draft = { completedSubtasks: completedSubtasktask };
+  updateSubtaskCompletion(draft, subtaskIndex);
+  completedSubtasktask = draft.completedSubtasks;
+  renderExistingSubtasks();
 }
 
-/** Deletes a subtask by its index. @param {number} index - Index of the subtask. */
-function deleteSubtaskID(index) { subtaskList.splice(index, 1);
-completedSubtasktask = completedSubtasktask.filter((i) => i !== index);
-completedSubtasktask = completedSubtasktask.map((i) => i > index ? i - 1 : i, );
-const task = getCurrentTask();
-if (task) { task.subtasks = subtaskList;
-task.completedSubtasks = completedSubtasktask;
-updateTaskInLocalStorage(task);
-} renderExistingSubtasks();
+/** Adds a subtask to the current draft. */
+function addSubtasks() {
+  const input = document.getElementById("newSubtask");
+  if (!input) return;
+  const text = input.value.trim();
+  if (!text) {
+    alert("Please enter a valid subtask!");
+    return;
+  }
+  subtaskList.push(text);
+  renderExistingSubtasks();
+  input.value = "";
+  toggleButtonVisibility(false);
 }
 
-/** Enables editing mode for a subtask. @param {number} index - Index of the subtask. */
-function editSubtask(index) { const subtaskItem = document.getElementById(`subtask-${index}`);
-subtaskItem.innerHTML = generateEditSubtaskHTML(subtaskList[index], index);
+/** Adjusts completed indices after deletion. @param {number} removedIndex - Deleted index. */
+function adjustCompletedSubtaskIndices(removedIndex) {
+  const completed = [];
+  for (const index of completedSubtasktask) {
+    if (index === removedIndex) continue;
+    completed.push(index > removedIndex ? index - 1 : index);
+  }
+  completedSubtasktask = completed;
 }
 
-/** Saves the updated subtask text. @param {number} index - Index of the subtask. */
-function saveSubtask(index) { const editInput = document.getElementById(`editSubtaskInput-${index}`);
-const updatedText = editInput.value.trim();
-if (!updatedText) { alert("Please enter a valid subtask!");
-return;
-} subtaskList[index] = updatedText;
-renderExistingSubtasks();
+/** Removes a subtask from the draft. @param {number} index - Subtask index. */
+function deleteSubtaskID(index) {
+  if (!isValidSubtaskIndex(index)) return;
+  subtaskList.splice(index, 1);
+  adjustCompletedSubtaskIndices(index);
+  renderExistingSubtasks();
 }
 
-/** Cancels the editing of a subtask and restores the original text. @param {number} index - Index of the subtask. @param {string} originalText - Original subtask text. */
-function cancelEditSubtask(index, originalText) { subtaskList[index] = originalText;
-renderExistingSubtasks();
+/** Opens an individual subtask editor. @param {number} index - Subtask index. */
+function editSubtask(index) {
+  const item = document.getElementById(`subtask-${index}`);
+  if (!item || !isValidSubtaskIndex(index)) return;
+  item.innerHTML = generateEditSubtaskHTML(subtaskList[index], index);
 }
 
-/** Cancels adding a new subtask. */
-function cancelSubtask() { document.getElementById("newSubtask").value = "";
-toggleButtonVisibility(false);
+/** Saves an individual subtask in the draft. @param {number} index - Subtask index. */
+function saveSubtask(index) {
+  const input = document.getElementById(`editSubtaskInput-${index}`);
+  if (!input || !isValidSubtaskIndex(index)) return;
+  const text = input.value.trim();
+  if (!text) {
+    alert("Please enter a valid subtask!");
+    return;
+  }
+  subtaskList[index] = text;
+  renderExistingSubtasks();
 }
 
-/** Displays or hides subtask progress based on task data. @param {Object} task - Task object. */
-function showSubtaskProgress(task) { const progressContainer = document.getElementById(`progress-bar-${task.id}`);
-if (!progressContainer) return;
-if (Array.isArray(task.subtasks) && task.subtasks.length > 0) { progressContainer.style.display = "flex";
-} else { progressContainer.style.display = "none";
-} }
-
-/** Updates the subtasks section in the modal. @param {Object} task - Task object. */
-function updateModalSubtasks(task) { const subtasksContainer = document.getElementById("modalSubtasks");
-if (!subtasksContainer) return;
-subtasksContainer.innerHTML = "";
-if (!Array.isArray(task.completedSubtasks)) { task.completedSubtasks = [];
-} if (!Array.isArray(task.subtasks) || task.subtasks.length === 0) { displayNoSubtasksMessage(subtasksContainer);
-return;
-} renderSubtasks(task, subtasksContainer);
+/** Restores the original subtask text. @param {number} index - Subtask index. @param {string} originalText - Original text. */
+function cancelEditSubtask(index, originalText) {
+  if (!isValidSubtaskIndex(index)) return;
+  if (typeof originalText === "string") subtaskList[index] = originalText;
+  renderExistingSubtasks();
 }
 
-/** Displays a message when no subtasks exist. @param {HTMLElement} container - Subtasks container. */
-function displayNoSubtasksMessage(container) { container.innerHTML = "<p>Keine Subtasks vorhanden</p>";
+/** Clears the new subtask input. */
+function cancelSubtask() {
+  const input = document.getElementById("newSubtask");
+  if (input) input.value = "";
+  toggleButtonVisibility(false);
 }
 
-/** Renders subtasks in the modal. @param {Object} task - Task object. @param {HTMLElement} container - Subtasks container. */
-function renderSubtasks(task, container) { task.subtasks.forEach((subtask, index) => { const subtaskElement = createSubtaskElement(task, subtask, index);
-container.appendChild(subtaskElement);
-});
+/** Shows progress only for tasks with subtasks. @param {Object} task - Task. */
+function showSubtaskProgress(task) {
+  const container = document.getElementById(`progress-bar-${task.id}`);
+  if (!container) return;
+  const hasSubtasks = Array.isArray(task.subtasks) && task.subtasks.length > 0;
+  container.style.display = hasSubtasks ? "flex" : "none";
 }
 
-/** Creates a subtask element. @param {Object} task - Task object. @param {string} subtask - Subtask text. @param {number} index - Subtask index. @returns {HTMLElement} - Subtask element. */
-function createSubtaskElement(task, subtask, index) { const subtaskElement = document.createElement("div");
-subtaskElement.classList.add("subtask-item");
-const checkbox = createCheckbox(task, index);
-const subtaskText = createSubtaskText(subtask);
-subtaskElement.appendChild(checkbox);
-subtaskElement.appendChild(subtaskText);
-return subtaskElement;
+/** Displays subtasks in the task modal. @param {Object} task - Task. */
+function updateModalSubtasks(task) {
+  const container = document.getElementById("modalSubtasks");
+  if (!container) return;
+  container.innerHTML = "";
+  const data = getTaskSubtasks(task);
+  if (!data.subtasks.length) {
+    displayNoSubtasksMessage(container);
+    return;
+  }
+  renderSubtasks({ ...task, ...data }, container);
 }
 
-/** Creates a checkbox for a subtask. @param {Object} task - Task object. @param {number} index - Subtask index. @returns {HTMLElement} - Checkbox element. */
-function createCheckbox(task, index) { const checkbox = document.createElement("input");
-checkbox.type = "checkbox";
-checkbox.checked = task.completedSubtasks.includes(index);
-checkbox.addEventListener("change", () => toggleSubtaskCompletion(task.id, index), );
-return checkbox;
+/** Displays an empty subtask message. @param {HTMLElement} container - Target container. */
+function displayNoSubtasksMessage(container) {
+  container.innerHTML = "<p>Keine Subtasks vorhanden</p>";
 }
 
-/** Creates a text element for a subtask. @param {string} subtask - Subtask text. @returns {HTMLElement} - Subtask text element. */
-function createSubtaskText(subtask) { const subtaskText = document.createElement("span");
-subtaskText.textContent = subtask;
-subtaskText.style.marginLeft = "10px";
-return subtaskText;
+/** Renders subtasks in view mode. @param {Object} task - Task. @param {HTMLElement} container - Target container. */
+function renderSubtasks(task, container) {
+  for (let index = 0; index < task.subtasks.length; index++) {
+    const item = createSubtaskElement(task, task.subtasks[index], index);
+    container.appendChild(item);
+  }
 }
 
-/** Displays an error message inside a container. @param {HTMLElement} container - Target container. @param {string} message - Error message. */
-function showErrorMessage(container, message) { removeError(container);
-const errorElement = document.createElement("span");
-errorElement.className = "error-message";
-errorElement.style.color = "red";
-errorElement.style.fontSize = "14px";
-errorElement.textContent = message;
-container.appendChild(errorElement);
+/** Creates a subtask row. @param {Object} task - Task. @param {string} subtask - Text. @param {number} index - Subtask index. @returns {HTMLElement} Row. */
+function createSubtaskElement(task, subtask, index) {
+  const element = document.createElement("div");
+  element.classList.add("subtask-item");
+  element.appendChild(createCheckbox(task, index));
+  element.appendChild(createSubtaskText(subtask));
+  return element;
 }
 
-/** Removes an error message from a container. @param {HTMLElement} container - Target container. */
-function removeError(container) { const existingError = container.querySelector(".error-message");
-if (existingError) { existingError.remove();
-} }
+/** Enables or disables view-mode subtask checkboxes. @param {NodeList|Array} checkboxes - Checkboxes. @param {boolean} disabled - Disabled state. */
+function setViewSubtaskCheckboxesDisabled(checkboxes, disabled) {
+  for (const checkbox of checkboxes) {
+    checkbox.disabled = disabled;
+  }
+}
 
-/** Validates modal input fields. @returns {boolean} - Validation result. */
-function validateModalInputs() { let isValid = true;
-["editTitle", "editDescription"].forEach((id) => { const input = document.getElementById(id);
-const container = input.parentElement;
-if (!input.value.trim()) { isValid = false;
-showErrorMessage( container, id === "editTitle" ? "Bitte fügen Sie einen Titel hinzu" : "Bitte fügen Sie eine Beschreibung hinzu", );
-} else { removeError(container);
-} });
-return isValid;
+/** Saves a view-mode checkbox change and restores its saved state. @param {Event} event - Change event. */
+async function handleViewSubtaskChange(event) {
+  const checkbox = event.currentTarget;
+  const { taskId, subtaskIndex } = checkbox.dataset;
+  const group = checkbox.closest("#modalSubtasks");
+  const inputs = group?.querySelectorAll(".subtask-item input") || [checkbox];
+  setViewSubtaskCheckboxesDisabled(inputs, true);
+  try {
+    await toggleSubtaskCompletion(taskId, Number(subtaskIndex));
+  } finally {
+    const task = findTaskById(getAllTasks(), taskId);
+    checkbox.checked = Boolean(task?.completedSubtasks?.includes(Number(subtaskIndex)));
+    setViewSubtaskCheckboxesDisabled(inputs, false);
+  }
+}
+
+/** Creates a view-mode checkbox. @param {Object} task - Task. @param {number} index - Subtask index. @returns {HTMLInputElement} Checkbox. */
+function createCheckbox(task, index) {
+  const checkbox = document.createElement("input");
+  checkbox.type = "checkbox";
+  checkbox.checked = task.completedSubtasks.includes(index);
+  checkbox.dataset.taskId = task.id;
+  checkbox.dataset.subtaskIndex = String(index);
+  checkbox.addEventListener("change", handleViewSubtaskChange);
+  return checkbox;
+}
+
+/** Creates a subtask text element. @param {string} subtask - Text. @returns {HTMLElement} Text element. */
+function createSubtaskText(subtask) {
+  const element = document.createElement("span");
+  element.textContent = subtask;
+  element.style.marginLeft = "10px";
+  return element;
+}
+
+/** Displays an input error. @param {HTMLElement} container - Target container. @param {string} message - Error text. */
+function showErrorMessage(container, message) {
+  removeError(container);
+  const element = document.createElement("span");
+  element.className = "error-message";
+  element.style.color = "red";
+  element.style.fontSize = "14px";
+  element.textContent = message;
+  container.appendChild(element);
+}
+
+/** Removes an input error. @param {HTMLElement} container - Target container. */
+function removeError(container) {
+  const error = container.querySelector(".error-message");
+  if (error) error.remove();
+}
+
+/** Validates a required modal field. @param {string} id - Input ID. @param {string} message - Error message. @returns {boolean} Valid field. */
+function validateModalField(id, message) {
+  const input = document.getElementById(id);
+  if (!input) return false;
+  const container = input.parentElement;
+  if (!input.value.trim()) {
+    showErrorMessage(container, message);
+    return false;
+  }
+  removeError(container);
+  return true;
+}
+
+/** Checks for unfinished individual subtask edits. @returns {boolean} Whether the draft can be saved. */
+function validateModalSubtaskEdits() {
+  const input = document.querySelector("#modalSubtasks .subtask-edit-input");
+  if (!input) return true;
+  alert("Please confirm your edited subtask before saving.");
+  return false;
+}
+
+/** Validates all required task inputs. @returns {boolean} Validation result. */
+function validateModalInputs() {
+  const title = validateModalField("editTitle", "Bitte fügen Sie einen Titel hinzu");
+  const description = validateModalField(
+    "editDescription", "Bitte fügen Sie eine Beschreibung hinzu",
+  );
+  return title && description && validateModalSubtaskEdits();
 }

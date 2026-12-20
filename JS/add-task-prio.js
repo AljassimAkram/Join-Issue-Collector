@@ -4,52 +4,78 @@ let btnMedium = document.getElementById("btn-medium");
 let imgMedium = document.getElementById("medium-img");
 let btnLow = document.getElementById("btn-low");
 let imgLow = document.getElementById("low-img");
-let imgSources = {
-    urgent: [
-        "../Assets/prio_arrow_white.png",
-        "../Assets/prio_line_orange.png",
-        "../Assets/prio_low.png",
-    ],
-    medium: [
-        "../Assets/prio_urgent.png",
-        "../Assets/prio_medium.png",
-        "../Assets/prio_low.png",
-    ],
-    low: [
-        "../Assets/prio_urgent.png",
-        "../Assets/prio_line_orange.png",
-        "../Assets/prio_arrowDown_white.png",
-    ],
+
+const taskPriorityColors = {
+  urgent: "#FF3B30",
+  medium: "#FFA800",
+  low: "#4CD964",
 };
 
-/** Ändert die Farbe und die Bildquelle der Prioritäts-Schaltflächen basierend auf der ausgewählten Priorität. @param {string} priority Die ausgewählte Priorität. */
-function changeColorPrioBtn(priority) { let bgColors = { urgent: "#FF3B30", medium: "#FFA800", low: "#4CD964" };
-resetButtonStyles();
-selectedPriority = priority;
-setButtonStyles(priority, bgColors[priority]);
-setImageSources(imgSources[priority]);
+let imgSources = {
+  urgent: [
+    "../Assets/prio_arrow_white.png",
+    "../Assets/prio_line_orange.png",
+    "../Assets/prio_low.png",
+  ],
+  medium: [
+    "../Assets/prio_urgent.png",
+    "../Assets/prio_medium.png",
+    "../Assets/prio_low.png",
+  ],
+  low: [
+    "../Assets/prio_urgent.png",
+    "../Assets/prio_line_orange.png",
+    "../Assets/prio_arrowDown_white.png",
+  ],
+};
+
+/**
+ * Updates the selected priority and its visual appearance.
+ * @param {string} priority - Selected priority.
+ */
+function changeColorPrioBtn(priority) {
+  if (!["urgent", "medium", "low"].includes(priority)) return;
+  resetButtonStyles();
+  selectedPriority = priority;
+  setButtonStyles(priority, taskPriorityColors[priority]);
+  setImageSources(imgSources[priority]);
 }
 
-/** Setzt Hintergrund- und Textfarben der Prioritäts-Schaltflächen zurück. */
-function resetButtonStyles() { btnUrgent.style.backgroundColor = "#ffffff";
-btnMedium.style.backgroundColor = "#ffffff";
-btnLow.style.backgroundColor = "#ffffff";
-btnUrgent.style.color = "#000000";
-btnMedium.style.color = "#000000";
-btnLow.style.color = "#000000";
+/** Resets all priority buttons to their default styles. */
+function resetButtonStyles() {
+  for (const button of [btnUrgent, btnMedium, btnLow]) {
+    if (!button) continue;
+    button.style.backgroundColor = "#ffffff";
+    button.style.color = "#000000";
+  }
 }
 
-/** Setzt Hintergrundfarbe und weiße Schrift der ausgewählten Priorität. @param {string} priority Die ausgewählte Priorität. @param {string} bgColor Die gewünschte Hintergrundfarbe. */
-function setButtonStyles(priority, bgColor) { if (priority === "urgent") { btnUrgent.style.backgroundColor = bgColor;
-btnUrgent.style.color = "#ffffff";
-} else if (priority === "medium") { btnMedium.style.backgroundColor = bgColor;
-btnMedium.style.color = "#ffffff";
-} else if (priority === "low") { btnLow.style.backgroundColor = bgColor;
-btnLow.style.color = "#ffffff";
-} }
+/**
+ * Applies the selected priority button styles.
+ * @param {string} priority - Selected priority.
+ * @param {string} bgColor - Background color.
+ */
+function setButtonStyles(priority, bgColor) {
+  const buttons = {
+    urgent: btnUrgent,
+    medium: btnMedium,
+    low: btnLow,
+  };
+  if (!["urgent", "medium", "low"].includes(priority)) return;
+  const button = buttons[priority];
+  if (!button) return;
+  button.style.backgroundColor = bgColor;
+  button.style.color = "#ffffff";
+}
 
-/** Setzt die Bildquellen der Prioritätsbilder. @param {Array<string>} imageSources Bildquellen für die Prioritäten. */
-function setImageSources([urgentImgSrc, mediumImgSrc, lowImgSrc]) { imgUrgent.src = urgentImgSrc;
-imgMedium.src = mediumImgSrc;
-imgLow.src = lowImgSrc;
+/**
+ * Updates the priority icon sources.
+ * @param {string[]} imgSources - Urgent, medium and low icon paths.
+ */
+function setImageSources(imgSources) {
+  if (!Array.isArray(imgSources)) return;
+  const [urgentImgSrc, mediumImgSrc, lowImgSrc] = imgSources;
+  if (imgUrgent && urgentImgSrc) imgUrgent.src = urgentImgSrc;
+  if (imgMedium && mediumImgSrc) imgMedium.src = mediumImgSrc;
+  if (imgLow && lowImgSrc) imgLow.src = lowImgSrc;
 }

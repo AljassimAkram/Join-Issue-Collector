@@ -1,109 +1,85 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0"
-  >
+    <title>Join - Daily Limit Reached</title>
 
-  <title>Join - Daily Limit Reached</title>
+    <link rel="icon" href="../Assets/favIcon.png" />
+    <link rel="stylesheet" href="../CSS/stakeholder-limit.css" />
+  </head>
 
-  <link
-    rel="stylesheet"
-    href="../CSS/stakeholder-limit.css"
-  >
-</head>
+  <body>
+    <main class="limit-page">
+      <!-- LOGO -->
+      <a href="../index.html" class="logo-link">
+        <img
+          src="../Assets/Join_logo_blue.png"
+          alt="Join Logo"
+          class="join-logo"
+        />
+      </a>
 
-<body>
-
-  <main class="limit-page">
-
-    <!-- LOGO -->
-    <a href="../index.html" class="logo-link">
-      <img
-        src="../Assets/Join_logo_blue.png"
-        alt="Join Logo"
-        class="join-logo"
+      <!-- BACK -->
+      <a
+        href="../index.html"
+        class="back-button"
+        aria-label="Back to home"
       >
-    </a>
+        <img src="../Assets/arrow-left-line.png" alt="Back" />
+      </a>
 
+      <!-- COUNTER -->
+      <div class="request-counter">
+        <strong>10 of 10</strong>
+        <span>requests used today</span>
+      </div>
 
-    <!-- BACK -->
-    <a
-      href="../index.html"
-      class="back-button"
-      aria-label="Back"
-    >
-      <img src="../Assets/arrow-left-line.png" alt="Back">
-    </a>
+      <!-- TITLE -->
+      <h1>Welcome</h1>
 
+      <!-- CONTENT -->
+      <section class="limit-content">
+        <div class="limit-text">
+          <div class="limit-warning">
+            The daily 10-request limit has been reached!
+          </div>
 
-    <!-- COUNTER -->
-    <div class="request-counter">
-      <strong>10 of 10</strong>
-      <span>requests used today</span>
-    </div>
+          <p>
+            No additional AI-generated tickets will be created until
+            the next day.
+          </p>
 
+          <p>
+            If you need to submit another request today, you can send
+            an email for manual review with a subject starting with
+            "Join-Ticket".
+          </p>
 
-    <!-- TITLE -->
-    <h1>Welcome</h1>
-
-
-    <!-- CONTENT -->
-    <section class="limit-content">
-
-      <div class="limit-text">
-
-        <div class="limit-warning">
-          The daily 10-request limit has been reached!
+          <a
+            href="mailto:a.aljassim.dev@gmail.com?subject=Join-Ticket%20"
+            class="send-email-button"
+          >
+            Send email
+            <span>✓</span>
+          </a>
         </div>
 
-        <p>
-          Need more? No worries — you can still send emails,
-          but our team will review them manually instead of
-          using AI to create tickets.
-        </p>
+        <!-- ILLUSTRATION -->
+        <div class="limit-image">
+          <img
+            src="../Assets/stakeholder-limit-illustration.png"
+            alt="Join Kanban illustration"
+          />
+        </div>
+      </section>
 
-        <a
-          href="./request.html"
-          class="send-email-button"
-        >
-          Create request
-          <span>✓</span>
-        </a>
-
-      </div>
-
-
-      <!-- ILLUSTRATION -->
-      <div class="limit-image">
-
-        <img
-          src="../Assets/stakeholder-limit-illustration.png"
-          alt="Join Kanban illustration"
-        >
-
-      </div>
-
-    </section>
-
-
-    <!-- FOOTER -->
-    <footer>
-
-      <a href="./privacy-policy.html">
-        Privacy Policy
-      </a>
-
-      <a href="./legal-notice.html">
-        Legal notice
-      </a>
-
-    </footer>
-
-  </main>
-
-</body>
+      <!-- FOOTER -->
+      <footer>
+        <a href="./privacy-policy.html">Privacy Policy</a>
+        <a href="./legal-notice.html">Legal notice</a>
+      </footer>
+    </main>
+  </body>
 </html>

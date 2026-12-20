@@ -1,34 +1,51 @@
+let isLoginPending = false;
 
-/**
- * Holt die URL-Parameter und extrahiert den Wert des Parameters "msg".
- * @type {URLSearchParams}
- */
-const urlParams = new URLSearchParams(window.location.search);
-const msg = urlParams.get("msg");
-let msgBox = document.getElementById("msgBox");
+/** Enables or disables login buttons while signing in. @param {boolean} pending - Login state. */
+function setLoginPending(pending) {
+  isLoginPending = pending;
+  for (const button of document.querySelectorAll(".login-btn, .guest-login")) {
+    button.disabled = pending;
+  }
+}
 
-/**
- * Authenticates the user and handles login errors.
- * @returns {Promise<void>}
- */
+/** Validates the login fields. @returns {boolean} Valid credentials format. */
+function validateLoginFields() {
+  const address = email?.value.trim() || "";
+  const validEmail = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(address);
+  const validPassword = Boolean(password?.value);
+  if (!validEmail) {
+    showLoginError("email-error", "Please enter a valid email address.");
+  }
+  if (!validPassword) {
+    showLoginError("password-error", "Please enter your password.");
+  }
+  return validEmail && validPassword;
+}
+
+/** Authenticates the user and handles login errors. @returns {Promise<void>} Login operation. */
 async function userLogIn() {
+  if (isLoginPending) return;
   clearLoginErrors();
+  if (!validateLoginFields()) return;
+  setLoginPending(true);
   try {
-    const user = await authenticateUser();
-    loginUser(user);
+    await finishAuthenticatedLogin(await authenticateUser());
   } catch (error) {
-    console.error("Login failed:", error.message);
-    showLoginError("password-error", "Login failed. Please try again.");
+    handleLoginFailure(error);
+  } finally {
+    setLoginPending(false);
   }
 }
 
 /**
- * Signs in the user through Firebase Authentication.
- * @returns {Promise<Object>} The authenticated user profile.
+ * Signs in through Firebase Authentication and loads the user's profile.
+ * @returns {Promise<Object>} Authenticated profile.
  */
 async function authenticateUser() {
   const { auth, signInWithEmailAndPassword } = await import("./firebase-auth.js");
-  const { user } = await signInWithEmailAndPassword(auth, email.value.trim(), password.value);
+  const { user } = await signInWithEmailAndPassword(
+    auth, email.value.trim(), password.value
+  );
   try {
     return await loadUserProfile(user.uid);
   } catch (error) {
@@ -40,50 +57,109 @@ async function authenticateUser() {
 /**
  * Loads the authenticated user's profile from Firebase.
  * @param {string} uid - Firebase user ID.
- * @returns {Promise<Object>} The user profile.
+ * @returns {Promise<Object>} User profile.
  */
 async function loadUserProfile(uid) {
   const { db, ref, get } = await import("./firebase-auth.js");
   const snapshot = await get(ref(db, `profiles/${uid}`));
   if (!snapshot.exists()) throw new Error("Profile not found.");
-  const profile = snapshot.val();
-  const names = profile.name.trim().split(/\s+/);
-  const initialien = names.slice(0, 2).map(n => n[0]).join("").toUpperCase();
-  return { ...profile, uid, initialien, letter: initialien[0] };
+  return buildLoginProfile(snapshot.val(), uid);
 }
 
-/** Entfernt die bisherigen Fehlermeldungen beim Login. */
+/** Gets a name initial. @param {string} name - Name part. @returns {string} Initial. */
+function getLoginInitial(name) {
+  return (Array.from(name)[0] || "").toUpperCase();
+}
+
+/** Gets initials from a user's name. @param {string} name - Full name. @returns {string} Initials. */
+function getLoginInitials(name) {
+  return name.trim().split(/\s+/).slice(0, 2).map(getLoginInitial).join("");
+}
+
+/** Creates a local profile with only required fields. @param {Object} profile - Firebase profile. @param {string} uid - User ID. @returns {Object} Login profile. */
+function buildLoginProfile(profile, uid) {
+  const name = typeof profile?.name === "string" ? profile.name.trim() : "";
+  const address = typeof profile?.email === "string" ? profile.email.trim() : "";
+  if (!name || !address) throw new Error("Invalid profile.");
+  const initialien = getLoginInitials(name);
+  return {
+    uid, name, email: address,
+    phone: typeof profile.phone === "string" ? profile.phone : "",
+    color: typeof profile.color === "string" && /^#[0-9a-f]{6}$/i.test(profile.color) ? profile.color : "#29ABE2",
+    initialien, letter: getLoginInitial(initialien),
+  };
+}
+
+/** Clears the login error messages. */
 function clearLoginErrors() {
-  document.getElementById("email-error").innerHTML = "";
-  document.getElementById("password-error").innerHTML = "";
+  showLoginError("email-error", "");
+  showLoginError("password-error", "");
 }
 
-/** Zeigt eine Fehlermeldung für das angegebene Eingabefeld an. */
+/** Displays a login validation error. @param {string} id - Error element ID. @param {string} message - Error text. */
 function showLoginError(id, message) {
-  let error = document.getElementById(id);
-  error.style.display = "flex";
-  error.innerHTML = message;
+  const error = document.getElementById(id);
+  if (!error) return;
+  error.textContent = message;
+  error.style.display = message ? "flex" : "none";
 }
 
-/** Speichert den angemeldeten Benutzer und leitet ihn weiter. */
-function loginUser(user) {
-  localStorage.setItem("loggedInUser", JSON.stringify(user));
-  window.location.href = "../HTML/summary.html";
-  email.value = "";
-  password.value = "";
+/** Handles failed login attempts. @param {Error} error - Login error. */
+function handleLoginFailure(error) {
+  console.error("Login failed:", error.message);
+  showLoginError("password-error", "Login failed. Please try again.");
 }
 
-/**
- * Starts a guest session without accessing private data.
- * @returns {Promise<void>}
- */
-async function guestLogin() {
-  const { auth } = await import("./firebase-auth.js");
-  await auth.signOut();
-  localStorage.removeItem("currentUser");
+/** Clears cached data before starting another session. */
+function resetLoginCache() {
+  clearHeaderSession();
   localStorage.removeItem("contacts");
   saveTasksInLocalStorage({});
-  const guestUser = { name: "", email: null, color: "#95a5a6", initialien: "G" };
-  localStorage.setItem("loggedInUser", JSON.stringify(guestUser));
+}
+
+/** Clears the login form input values. */
+function clearLoginFields() {
+  if (email) email.value = "";
+  if (password) password.value = "";
+}
+
+/** Stores the session and opens the summary. @param {Object} user - Session user. */
+function loginUser(user) {
+  resetLoginCache();
+  localStorage.setItem("loggedInUser", JSON.stringify(user));
+  clearLoginFields();
   window.location.href = "../HTML/summary.html";
+}
+
+/** Starts a local authenticated session or signs out on failure. @param {Object} user - Authenticated user. */
+async function finishAuthenticatedLogin(user) {
+  try {
+    loginUser(user);
+  } catch (error) {
+    const { auth } = await import("./firebase-auth.js");
+    await auth.signOut();
+    clearHeaderSession();
+    throw error;
+  }
+}
+
+/** Creates the unauthenticated guest profile. @returns {Object} Guest profile. */
+function createGuestLoginProfile() {
+  return { name: "", email: null, color: "#95a5a6", initialien: "G" };
+}
+
+/** Starts a guest session without authenticated Firebase access. @returns {Promise<void>} Guest login operation. */
+async function guestLogin() {
+  if (isLoginPending) return;
+  clearLoginErrors();
+  setLoginPending(true);
+  try {
+    const { auth } = await import("./firebase-auth.js");
+    await auth.signOut();
+    loginUser(createGuestLoginProfile());
+  } catch (error) {
+    handleLoginFailure(error);
+  } finally {
+    setLoginPending(false);
+  }
 }

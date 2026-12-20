@@ -1,192 +1,286 @@
-/** Enables task editing mode in the modal. */
-function editTaskDetails() { document.getElementById("modalCategory").classList.add("hidden"); enableTitleEdit();
-enableDescriptionEdit(); enableDueDateEdit();
-enablePriorityEdit(); const task = getCurrentTask();
-selectedUsers = task.assignedUsers || []; enableUserEdit();
-addedUsers(); enableSubtaskEdit();
-addSaveAndCancelButtons(true); toggleModalLayout(true);
+let selectedPriority = "medium";
+
+const EDIT_TASK_PRIORITY_STYLES = {
+  urgent: {
+    color: "#FF3B30",
+    icons: [
+      "../Assets/prio_arrow_white.png",
+      "../Assets/prio_medium_Basis.png",
+      "../Assets/prio_low.png",
+    ],
+  },
+  medium: {
+    color: "#FFA800",
+    icons: [
+      "../Assets/prio_urgent.png",
+      "../Assets/prio_medium.png",
+      "../Assets/prio_low.png",
+    ],
+  },
+  low: {
+    color: "#4CD964",
+    icons: [
+      "../Assets/prio_urgent.png",
+      "../Assets/prio_medium_Basis.png",
+      "../Assets/prio_arrowDown_white.png",
+    ],
+  },
+};
+
+/** Enables task editing mode. */
+function editTaskDetails() {
+  const task = getCurrentTask();
+  if (!task) return;
+  document.getElementById("modalCategory").classList.add("hidden");
+  enableTitleEdit();
+  enableDescriptionEdit();
+  enableDueDateEdit();
+  enablePriorityEdit();
+  enableTaskAssignmentEdit(task);
+  enableSubtaskEdit();
+  addSaveAndCancelButtons(true);
+  toggleModalLayout(true);
 }
 
-/** Enables title editing in the modal. */
-function enableTitleEdit() { const modalTitle = document.getElementById("modalTitle");
-modalTitle.innerHTML = generateTitleEditHTML(modalTitle.innerText);
+/** Enables editing assigned users. @param {Object} task - Current task. */
+function enableTaskAssignmentEdit(task) {
+  selectedUsers = Array.isArray(task.assignedUsers) ? [...task.assignedUsers] : [];
+  enableUserEdit();
+  addedUsers();
 }
 
-/** Enables description editing in the modal. */
-function enableDescriptionEdit() { const modalDescription = document.getElementById("modalDescription");
-modalDescription.innerHTML = generateDescriptionEditHTML( modalDescription.innerText, );
+/** Enables title editing. */
+function enableTitleEdit() {
+  const element = document.getElementById("modalTitle");
+  element.innerHTML = generateTitleEditHTML(element.innerText);
 }
 
-/** Enables due date editing in the modal. */
-function enableDueDateEdit() { const modalDueDate = document.getElementById("modalDueDate");
-modalDueDate.innerHTML = generateDueDateEditHTML(modalDueDate.innerText);
+/** Enables description editing. */
+function enableDescriptionEdit() {
+  const element = document.getElementById("modalDescription");
+  element.innerHTML = generateDescriptionEditHTML(element.innerText);
 }
 
-/** Formats a date string for input fields. @param {string} dateText - Date string. @returns {string} - Formatted date. */
-function formatDateForInput(dateText) { const parts = dateText.split("/");
-return parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : "";
+/** Enables due date editing. */
+function enableDueDateEdit() {
+  const element = document.getElementById("modalDueDate");
+  element.innerHTML = generateDueDateEditHTML(element.innerText);
 }
 
-/** Enables priority editing in the modal. */
-function enablePriorityEdit() { const modalPriority = document.getElementById("modalPriority");
-const currentPriority = modalPriority.innerText.trim().toLowerCase();
-modalPriority.innerHTML = generatePriorityButtons(currentPriority);
-changeColorPrioBtn(currentPriority);
+/** Converts a displayed date to an input value. @param {string} dateText - Displayed date. @returns {string} Input date. */
+function formatDateForInput(dateText) {
+  const parts = dateText.split("/");
+  return parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : "";
 }
 
-/** Sets priority button styles. @param {string} priority - Priority level. */
-function setPriorityStyles(priority) { const imgSources = { urgent: [ "../Assets/prio_arrow_white.png", "../Assets/prio_medium_Basis.png", "../Assets/prio_low.png", ], medium: [ "../Assets/prio_urgent.png", "../Assets/prio_medium.png", "../Assets/prio_low.png", ], low: [ "../Assets/prio_urgent.png", "../Assets/prio_medium_Basis.png", "../Assets/prio_arrowDown_white.png", ], };
-const bgColors = { urgent: "#FF3B30", medium: "#FFA800", low: "#4CD964", };
-setButtonStyles(priority, bgColors[priority]);
-setImageSources(imgSources[priority]);
+/** Enables priority editing. */
+function enablePriorityEdit() {
+  const element = document.getElementById("modalPriority");
+  const priority = normalizeEditPriority(element.innerText.trim().toLowerCase());
+  element.innerHTML = generatePriorityButtons(priority);
+  changeColorPrioBtn(priority);
 }
 
-/** Changes the color of the selected priority button. @param {string} priority - Selected priority. */
-function changeColorPrioBtn(priority) { resetButtonStyles();
-selectedPriority = priority;
-setPriorityStyles(priority);
+/** Validates a priority value. @param {string} priority - Priority level. @returns {string} Valid priority. */
+function normalizeEditPriority(priority) {
+  return ["urgent", "medium", "low"].includes(priority) ? priority : "medium";
 }
 
-/** Resets styles of priority buttons. */
-function resetButtonStyles() { const buttons = ["btn-urgent", "btn-medium", "btn-low"];
-buttons.forEach((buttonId) => { const button = document.getElementById(buttonId);
-button.style.backgroundColor = "#ffffff";
-button.classList.remove("active");
-});
+/** Applies priority button styles. @param {string} priority - Priority level. */
+function setPriorityStyles(priority) {
+  const validPriority = normalizeEditPriority(priority);
+  const style = EDIT_TASK_PRIORITY_STYLES[validPriority];
+  setButtonStyles(validPriority, style.color);
+  setImageSources(style.icons);
 }
 
-/** Sets button background color based on priority. @param {string} priority - Priority level. @param {string} bgColor - Background color. */
-function setButtonStyles(priority, bgColor) { const buttonId = `btn-${priority}`;
-const button = document.getElementById(buttonId);
-if (button) { button.style.backgroundColor = bgColor;
-button.classList.add("active");
-} }
-
-/** Updates priority icon sources. @param {Array<string>} imgSources - Icon sources. */
-function setImageSources([urgentImgSrc, mediumImgSrc, lowImgSrc]) { document.getElementById("urgent-img").src = urgentImgSrc;
-document.getElementById("medium-img").src = mediumImgSrc;
-document.getElementById("low-img").src = lowImgSrc;
+/** Updates the selected priority. @param {string} priority - Priority level. */
+function changeColorPrioBtn(priority) {
+  resetButtonStyles();
+  selectedPriority = normalizeEditPriority(priority);
+  setPriorityStyles(selectedPriority);
 }
 
-/** Updates a task in local storage. @param {Object} task - Updated task object. */
-function updateTaskInLocalStorage(task) { const columns = ["triage", "todo", "in-progress", "await-feedback", "done"];
-for (const column of columns) { const tasks = JSON.parse(localStorage.getItem(column)) || [];
-const taskIndex = tasks.findIndex((t) => t.id === task.id);
-if (taskIndex !== -1) { tasks[taskIndex] = task;
-localStorage.setItem(column, JSON.stringify(tasks));
-return column;
-} } return null;
+/** Resets all priority buttons. */
+function resetButtonStyles() {
+  for (const id of ["btn-urgent", "btn-medium", "btn-low"]) {
+    const button = document.getElementById(id);
+    if (!button) continue;
+    button.style.backgroundColor = "#ffffff";
+    button.classList.remove("active");
+  }
 }
 
-/** Saves the selected priority to the task. */
-function savePriority() { const task = getCurrentTask();
-task.priority = selectedPriority;
-updateTaskInLocalStorage(task);
+/** Styles a priority button. @param {string} priority - Priority. @param {string} bgColor - Background color. */
+function setButtonStyles(priority, bgColor) {
+  const button = document.getElementById(`btn-${priority}`);
+  if (!button) return;
+  button.style.backgroundColor = bgColor;
+  button.classList.add("active");
 }
 
-/**
- * Enables user editing when the page loads.
- */
-document.addEventListener("DOMContentLoaded", () => { enableUserEdit();
-});
-
-/** Resets button visibility for subtask actions. */
-function resetButtonVisibility() { document.getElementById("linie").style.display = "none";
-document.getElementById("confirmButton").style.display = "none";
-document.getElementById("cancelTask").style.display = "none";
-document.getElementById("plusButton").style.display = "inline";
+/** Updates priority icons. @param {Array<string>} imgSources - Icon paths. */
+function setImageSources(imgSources) {
+  const ids = ["urgent-img", "medium-img", "low-img"];
+  for (let i = 0; i < ids.length; i++) {
+    const image = document.getElementById(ids[i]);
+    if (image) image.src = imgSources[i];
+  }
 }
 
-/** Toggles visibility of subtask buttons. @param {boolean} forceShow - Force button visibility. */
-function toggleButtonVisibility(forceShow) { const taskInput = document.getElementById("newSubtask");
-resetButtonVisibility();
-if (forceShow || taskInput.value.trim()) { document.getElementById("confirmButton").style.display = "inline";
-document.getElementById("cancelTask").style.display = "inline";
-document.getElementById("linie").style.display = "inline";
-document.getElementById("plusButton").style.display = "none";
-} }
-
-/** Closes the task modal. */
-function closeTaskModal() { const modalFooter = document.querySelector(".modal-footer");
-if (modalFooter) { modalFooter.innerHTML = "";
-} document.getElementById("taskModal").style.display = "none";
+/** Saves priority to the local task. */
+function savePriority() {
+  const task = getCurrentTask();
+  if (!task) return;
+  task.priority = selectedPriority;
+  updateTaskInLocalStorage(task);
 }
 
-/** Adds save and cancel buttons to the modal footer. @param {boolean} isEditMode - Determines button type. */
-function addSaveAndCancelButtons(isEditMode) { const modalFooter = document.querySelector(".modal-footer");
-if (!modalFooter) { console.error('Element ".modal-footer" nicht gefunden!');
-return;
-} if (isEditMode) { modalFooter.innerHTML = createSaveButtonHTML();
-} else { modalFooter.innerHTML = createEditAndDeleteButtonsHTML();
-} }
+/** Initializes user editing after the DOM loads. */
+function initializeTaskEditor() {
+  if (document.getElementById("modalAssignedUsers")) enableUserEdit();
+}
 
-/** Saves task changes while preserving creator and status information. */
+document.addEventListener("DOMContentLoaded", initializeTaskEditor);
+
+/** Sets an element's display style. @param {string} id - Element ID. @param {string} display - Display value. */
+function setEditSubtaskDisplay(id, display) {
+  const element = document.getElementById(id);
+  if (element) element.style.display = display;
+}
+
+/** Sets subtask action visibility. @param {boolean} expanded - Expanded state. */
+function setEditSubtaskButtons(expanded) {
+  const display = expanded ? "inline" : "none";
+  setEditSubtaskDisplay("linie", display);
+  setEditSubtaskDisplay("confirmButton", display);
+  setEditSubtaskDisplay("cancelTask", display);
+  setEditSubtaskDisplay("plusButton", expanded ? "none" : "inline");
+}
+
+/** Resets subtask action visibility. */
+function resetButtonVisibility() {
+  setEditSubtaskButtons(false);
+}
+
+/** Toggles subtask action visibility. @param {boolean} forceShow - Force expanded state. */
+function toggleButtonVisibility(forceShow) {
+  const input = document.getElementById("newSubtask");
+  if (forceShow || input?.value.trim()) {
+    setEditSubtaskButtons(true);
+  } else {
+    resetButtonVisibility();
+  }
+}
+
+/** Updates the modal footer. @param {boolean} isEditMode - Edit mode state. */
+function addSaveAndCancelButtons(isEditMode) {
+  const footer = document.querySelector(".modal-footer");
+  if (!footer) {
+    console.error('Element ".modal-footer" not found.');
+    return;
+  }
+  footer.innerHTML = isEditMode
+    ? createSaveButtonHTML()
+    : createEditAndDeleteButtonsHTML();
+}
+
+/** Saves task changes while retaining creator and status data. */
 async function saveTaskChanges() {
   if (!validateModalInputs()) return;
-  const updated = gatherUpdatedTaskDetails();
   const original = getCurrentTask();
   if (!original) return;
+  const updated = gatherUpdatedTaskDetails();
   try {
     await patchBoardTask(updated.id, updated);
     updateTaskInLocalStorage({ ...original, ...updated });
     refreshBoard();
-    closeTaskModal();
+    if (currentTaskId === updated.id) closeTaskModal();
   } catch (error) {
     alert("Task could not be saved: " + error.message);
   }
 }
 
-/** Refreshes the task board UI. */
-function refreshBoard() { ["triage", "todo", "in-progress", "await-feedback", "done"].forEach( loadTasks, );
+/** Refreshes every board column. */
+function refreshBoard() {
+  BOARD_COLUMNS.forEach(loadTasks);
 }
 
-/** Collects updated task details from the modal. @returns {Object} - Updated task object. */
-function gatherUpdatedTaskDetails() { return { id: getCurrentTaskId(), title: getUpdatedTitle(), description: getUpdatedDescription(), dueDate: getUpdatedDueDate(), assignedUsers: getUpdatedUsers(), priority: getUpdatedPriority(), subtasks: getUpdatedSubtasks(), completedSubtasks: getCompletedSubtasksCount(), };
+/** Collects edited task fields. @returns {Object} Updated task data. */
+function gatherUpdatedTaskDetails() {
+  return {
+    id: getCurrentTaskId(),
+    title: getUpdatedTitle(),
+    description: getUpdatedDescription(),
+    dueDate: getUpdatedDueDate(),
+    assignedUsers: getUpdatedUsers(),
+    priority: getUpdatedPriority(),
+    subtasks: getUpdatedSubtasks(),
+    completedSubtasks: getCompletedSubtasksCount(),
+  };
 }
 
-/** Retrieves the current task ID. @returns {string} - Task ID. */
-function getCurrentTaskId() { return currentTaskId;
+/** Gets the current task ID. @returns {string|null} Task ID. */
+function getCurrentTaskId() {
+  return currentTaskId;
 }
 
-/** Gets the updated task title from the input field. @returns {string} - Updated title. */
-function getUpdatedTitle() { return getInputValueById("editTitle");
+/** Gets the updated title. @returns {string} Title. */
+function getUpdatedTitle() {
+  return getInputValueById("editTitle");
 }
 
-/** Gets the updated task description from the input field. @returns {string} - Updated description. */
-function getUpdatedDescription() { return getInputValueById("editDescription");
+/** Gets the updated description. @returns {string} Description. */
+function getUpdatedDescription() {
+  return getInputValueById("editDescription");
 }
 
-/** Gets the updated task due date from the input field. @returns {string} - Updated due date. */
-function getUpdatedDueDate() { return getInputValueById("editDueDate");
+/** Gets the updated due date. @returns {string} Due date. */
+function getUpdatedDueDate() {
+  return getInputValueById("editDueDate");
 }
 
-/** Gets the updated assigned users. @returns {Array} - List of selected users. */
-function getUpdatedUsers() { return gatherSelectedUsers();
+/** Gets the selected users. @returns {Array} Assigned users. */
+function getUpdatedUsers() {
+  return gatherSelectedUsers();
 }
 
-/** Gets the updated priority level. @returns {string} - Selected priority. */
-function getUpdatedPriority() { return selectedPriority || "medium";
+/** Gets the selected priority. @returns {string} Priority. */
+function getUpdatedPriority() {
+  return normalizeEditPriority(selectedPriority);
 }
 
-/** Gets the updated list of subtasks. @returns {Array} - Updated subtasks. */
-function getUpdatedSubtasks() { return gatherSubtasks();
+/** Gets the updated subtasks. @returns {Array} Subtasks. */
+function getUpdatedSubtasks() {
+  return gatherSubtasks();
 }
 
-/** Counts the number of completed subtasks. @returns {number} - Completed subtask count. */
-function getCompletedSubtasksCount() { return countCompletedSubtasks(getUpdatedSubtasks());
+/** Gets completed subtask indices. @returns {Array<number>} Completed indices. */
+function getCompletedSubtasksCount() {
+  return countCompletedSubtasks(getUpdatedSubtasks());
 }
 
-/** Retrieves input value by ID. @param {string} elementId - Element ID. @returns {string} - Input value. */
-function getInputValueById(elementId) { const inputElement = document.getElementById(elementId);
-if (!inputElement) { console.error(`Element mit ID "${elementId}" nicht gefunden!`);
-return "";
-} return inputElement.value;
+/** Reads an input value. @param {string} elementId - Element ID. @returns {string} Input value. */
+function getInputValueById(elementId) {
+  const input = document.getElementById(elementId);
+  if (!input) {
+    console.error(`Element with ID "${elementId}" not found.`);
+    return "";
+  }
+  return input.value;
 }
 
-/** Gathers all subtasks from the modal. @returns {Array} - Subtask list. */
-function gatherSubtasks() { return subtaskList.map((subtask) => subtask);
+/** Copies the current subtask list. @returns {Array} Subtasks. */
+function gatherSubtasks() {
+  return [...subtaskList];
 }
 
-/** Counts completed subtasks in the modal. @param {Array} subtasks - Subtask list. @returns {Array<number>} - Indices of completed subtasks. */
-function countCompletedSubtasks(subtasks) { return subtasks .map((_, index) => index) .filter( (index) => document.getElementById(`subtask-checkbox-${index}`)?.checked, );
+/** Finds completed subtasks. @param {Array} subtasks - Subtasks. @returns {Array<number>} Completed indices. */
+function countCompletedSubtasks(subtasks) {
+  const completed = [];
+  for (let index = 0; index < subtasks.length; index++) {
+    const checkbox = document.getElementById(`subtask-checkbox-${index}`);
+    if (checkbox?.checked) completed.push(index);
+  }
+  return completed;
 }

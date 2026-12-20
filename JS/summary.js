@@ -1,132 +1,229 @@
-/**
- * Icons für die Prioritätsstufen von Aufgaben
- * @constant {Object}
- */
+/** Priority icons used by the summary. @constant {Object} */
 const priorityIcons = {
   urgent: "../Assets/prio_arrow_white.png",
   medium: "../Assets/prio_medium.png",
   low: "../Assets/prio_arrowDown_white.png",
 };
 
-/** Initialisiert das Dashboard und lädt alle notwendigen Daten. */
-async function initSummary() { await fetchAndStoreTasks();
-loadTasksFromLocalStorage();
-displayTaskCounts();
-displayTotalTaskCount();
-displayNextDueTask();
-displayEmailRequestCount();
-time();
+const summaryColumnKeys = {
+  triage: "triage",
+  todo: "todo",
+  inProgress: "in-progress",
+  awaitFeedback: "await-feedback",
+  done: "done",
+};
+
+/** Initializes the summary and refreshes its metrics. @returns {Promise<void>} Initialization. */
+async function initSummary() {
+  if (!getSummarySession()) return;
+  await fetchAndStoreTasks();
+  loadTasksFromLocalStorage();
+  displayTaskCounts();
+  displayTotalTaskCount();
+  displayNextDueTask();
+  displayEmailRequestCount();
+  time();
 }
 
-/** Bestimmt die aktuelle Tageszeit und zeigt die entsprechende Begrüßung an. */
+/** Determines the greeting for the current time. */
 function time() {
   const hour = new Date().getHours();
-  let greeting;
-
+  let greeting = "Good Evening";
   if (hour < 12) greeting = "Good Morning";
   else if (hour < 19) greeting = "Good Afternoon";
-  else greeting = "Good Evening";
-
   renderRegardsUser(greeting);
   renderRegardsUserMobile(greeting);
 }
 
-/** Zeigt eine personalisierte Begrüßung für den eingeloggten Benutzer an. @param {string} greeting - Die Begrüßung basierend auf der Tageszeit. */
-function renderRegardsUser(greeting) { let loggedInUser = JSON.parse(localStorage.getItem("loggedInUser"));
-let userName = loggedInUser ? loggedInUser.name : "";
-let regardsUser = document.getElementById("regardsUser");
-if (regardsUser && userName == "") { regardsUser.innerHTML = regardsGastTemplate(greeting, userName);
-} else { regardsUser.innerHTML = regardsUserTemplate(greeting, userName);
-} }
-
-/** Zeigt eine personalisierte Begrüßung in Mobile Ansicht für den eingeloggten Benutzer an. @param {string} greeting - Die Begrüßung basierend auf der Tageszeit. */
-function renderRegardsUserMobile(greeting) { let loggedInUser = JSON.parse(localStorage.getItem("loggedInUser"));
-let userName = loggedInUser ? loggedInUser.name : "";
-let regardsUser = document.getElementById("regardsUserMobile");
-if (regardsUser && userName == "") { regardsUser.innerHTML = regardsGastTemplate(greeting, userName);
-} else { regardsUser.innerHTML = regardsUserTemplate(greeting, userName);
-} }
-
-/** Lädt gespeicherte Aufgaben aus dem Local Storage. */
-function loadTasksFromLocalStorage() { allTasks = { todo: JSON.parse(localStorage.getItem("todo")) || [], inProgress: JSON.parse(localStorage.getItem("in-progress")) || [], awaitFeedback: JSON.parse(localStorage.getItem("await-feedback")) || [], done: JSON.parse(localStorage.getItem("done")) || [], };
+/** Gets the local session. @returns {Object|null} Session user. */
+function getSummarySession() {
+  try {
+    const user = JSON.parse(localStorage.getItem("loggedInUser") || "null");
+    return user && typeof user === "object" && !Array.isArray(user) ? user : null;
+  } catch {
+    return null;
+  }
 }
 
-/** Gibt die Anzahl der Aufgaben in einer bestimmten Kategorie zurück. @param {string} category - Der Name der Aufgaben-Kategorie. @returns {number} - Anzahl der Aufgaben in der Kategorie. */
-function getTaskCount(category) { if (allTasks[category]) { return allTasks[category].length;
-} console.warn(`Kategorie "${category}" nicht gefunden.`);
-return 0;
+/** Renders a greeting in the given container. @param {string} id - Element ID. @param {string} greeting - Greeting. */
+function renderSummaryGreeting(id, greeting) {
+  const element = document.getElementById(id);
+  if (!element) return;
+  const name = getSummarySession()?.name || "";
+  element.innerHTML = name
+    ? regardsUserTemplate(greeting, name)
+    : regardsGastTemplate(greeting, "");
 }
 
-/** Zeigt die Anzahl der Aufgaben für jede Kategorie an. */
-function displayTaskCounts() { const todoCount = getTaskCount("todo");
-const inProgressCount = getTaskCount("inProgress");
-const awaitFeedbackCount = getTaskCount("awaitFeedback");
-const doneCount = getTaskCount("done");
-document.getElementById("todoCount").innerHTML = todoCount;
-document.getElementById("inProgressCount").innerHTML = inProgressCount;
-document.getElementById("awaitFeedbackCount").innerHTML = awaitFeedbackCount;
-document.getElementById("doneCount").innerHTML = doneCount;
+/** Renders the desktop greeting. @param {string} greeting - Greeting. */
+function renderRegardsUser(greeting) {
+  renderSummaryGreeting("regardsUser", greeting);
 }
 
-/** Gibt die Gesamtzahl aller Aufgaben zurück. @returns {number} - Gesamtanzahl der Aufgaben. */
-function getTotalTaskCount() { let totalCount = 0;
-for (const category in allTasks) { if (Array.isArray(allTasks[category])) { totalCount += allTasks[category].length;
-} } return totalCount;
+/** Renders the mobile greeting. @param {string} greeting - Greeting. */
+function renderRegardsUserMobile(greeting) {
+  renderSummaryGreeting("regardsUserMobile", greeting);
 }
 
-/** Zeigt die Gesamtanzahl aller Aufgaben auf der Benutzeroberfläche an. */
-function displayTotalTaskCount() { let totalCount = getTotalTaskCount();
-let totalCountElement = document.getElementById("totalTaskCount");
-if (totalCountElement) { totalCountElement.textContent = totalCount;
-} else { console.error("Element mit ID 'totalTaskCount' nicht gefunden.");
-} }
-
-/** Gibt die nächste anstehende Aufgabe basierend auf dem Fälligkeitsdatum zurück. @returns {Object|null} - Die nächste Aufgabe oder null, falls keine vorhanden ist. */
-function getNextDueTask() { let allTasksCombined = [ ...allTasks.todo, ...allTasks.inProgress, ...allTasks.awaitFeedback, ...allTasks.done, ];
-let tasksWithDueDate = allTasksCombined.filter(task => task.dueDate);
-tasksWithDueDate.sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
-return tasksWithDueDate[0] || null;
+/** Reads cached tasks from a board column. @param {string} key - Storage key. @returns {Object[]} Cached tasks. */
+function readSummaryTasks(key) {
+  try {
+    const tasks = JSON.parse(localStorage.getItem(key) || "[]");
+    if (!Array.isArray(tasks)) return [];
+    return tasks.filter(isSummaryTask);
+  } catch {
+    return [];
+  }
 }
 
-/** Formatiert ein Datum als lesbare Zeichenkette. @param {string} dateString - Das Datum als String. @returns {string} - Formatiertes Datum im Langformat. */
-function formatDateLong(dateString) { let date = new Date(dateString);
-return date.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", });
+/** Checks whether a cached task is an object. @param {unknown} task - Cached value. @returns {boolean} Valid task. */
+function isSummaryTask(task) {
+  return Boolean(task && typeof task === "object" && !Array.isArray(task));
 }
 
-/** Gibt das passende Icon für eine Priorität zurück. @param {string} priority - Die Priorität (urgent, medium, low). @returns {string} - Pfad zum entsprechenden Icon. */
-function getPriorityIcon(priority) { return priorityIcons[priority];
+/** Loads all five board columns from local storage. */
+function loadTasksFromLocalStorage() {
+  allTasks = {};
+  for (const [category, key] of Object.entries(summaryColumnKeys)) {
+    allTasks[category] = readSummaryTasks(key);
+  }
 }
 
-/** Gibt die CSS-Klasse für eine Priorität zurück. @param {string} priority - Die Priorität. @returns {string} - CSS-Klassenname. */
-function getPriorityClass(priority) { return `prio-${priority}`;
+/** Gets tasks for one summary category. @param {string} category - Category name. @returns {Object[]} Tasks. */
+function getSummaryCategoryTasks(category) {
+  return Array.isArray(allTasks[category]) ? allTasks[category] : [];
 }
 
-/** Gibt den Text für eine Priorität zurück. @param {string} priority - Die Priorität. @returns {string} - Textbeschreibung der Priorität. */
-function getPriorityText(priority) { switch (priority) { case "urgent": return "Urgent";
-case "medium": return "Medium";
-case "low": return "Low";
-default: return "Unknown";
-} }
-
-/** Zeigt die nächste anstehende Aufgabe an. */
-function displayNextDueTask() { const nextTask = getNextDueTask();
-const nextDueElement = document.getElementById("task-info");
-if (nextTask && nextDueElement) { const priorityIcon = getPriorityIcon(nextTask.priority);
-const formattedDate = formatDateLong(nextTask.dueDate);
-const priorityText = getPriorityText(nextTask.priority);
-nextDueElement.innerHTML = getDueDateTemplate(priorityIcon, formattedDate, priorityText);
-} else if (nextDueElement) { nextDueElement.innerHTML = "<p>Keine anstehenden Aufgaben gefunden.</p>";
-} }
-
-/** Counts all tickets that were created automatically by email. @returns {number} Number of email-generated tickets. */
-function getEmailRequestCount() { const columns = [ "triage", "todo", "in-progress", "await-feedback", "done", ];
-return columns.reduce((count, column) => { const tasks = JSON.parse(localStorage.getItem(column)) || [];
-return count + tasks.filter( (task) => task.aiGenerated === true ).length;
-}, 0);
+/** Counts tasks in a category. @param {string} category - Category name. @returns {number} Task count. */
+function getTaskCount(category) {
+  return getSummaryCategoryTasks(category).length;
 }
 
-/** Displays the number of email-generated tickets. */
-function displayEmailRequestCount() { const element = document.getElementById("emailRequestCount");
-if (!element) return;
-element.textContent = getEmailRequestCount();
+/** Updates a numerical dashboard metric. @param {string} id - Element ID. @param {number} count - Metric value. */
+function setSummaryCount(id, count) {
+  const element = document.getElementById(id);
+  if (element) element.textContent = count;
+}
+
+/** Displays individual board column counts. */
+function displayTaskCounts() {
+  for (const category of Object.keys(summaryColumnKeys)) {
+    setSummaryCount(`${category}Count`, getTaskCount(category));
+  }
+}
+
+/** Counts all board tasks, including Triage. @returns {number} Total tasks. */
+function getTotalTaskCount() {
+  let total = 0;
+  for (const category of Object.keys(summaryColumnKeys)) {
+    total += getTaskCount(category);
+  }
+  return total;
+}
+
+/** Displays the total board task count. */
+function displayTotalTaskCount() {
+  setSummaryCount("totalTaskCount", getTotalTaskCount());
+}
+
+/** Parses a valid ISO due date. @param {string} value - Due date. @returns {Date|null} Parsed date. */
+function getSummaryDueDate(value) {
+  if (typeof value !== "string") return null;
+  const text = value.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return null;
+  const date = new Date(`${text}T00:00:00Z`);
+  if (!Number.isFinite(date.getTime())) return null;
+  return date.toISOString().slice(0, 10) === text ? date : null;
+}
+
+/** Collects unfinished tasks from all active columns. @returns {Object[]} Open tasks. */
+function getOpenSummaryTasks() {
+  const tasks = [];
+  for (const category of Object.keys(summaryColumnKeys)) {
+    if (category !== "done") tasks.push(...getSummaryCategoryTasks(category));
+  }
+  return tasks;
+}
+
+/** Finds the earliest deadline among unfinished tasks. @returns {Object|null} Next task. */
+function getNextDueTask() {
+  let nextTask = null;
+  let earliest = Infinity;
+  for (const task of getOpenSummaryTasks()) {
+    const date = getSummaryDueDate(task.dueDate);
+    if (date && date.getTime() < earliest) {
+      earliest = date.getTime();
+      nextTask = task;
+    }
+  }
+  return nextTask;
+}
+
+/** Formats a date for the summary. @param {string} dateString - ISO date. @returns {string} Formatted date. */
+function formatDateLong(dateString) {
+  const date = getSummaryDueDate(dateString);
+  if (!date) return "No due date";
+  return date.toLocaleDateString("en-US", {
+    year: "numeric", month: "long", day: "numeric", timeZone: "UTC"
+  });
+}
+
+/** Normalizes the task priority. @param {string} priority - Priority. @returns {string} Valid priority. */
+function normalizeSummaryPriority(priority) {
+  const value = String(priority ?? "").toLowerCase();
+  return ["urgent", "medium", "low"].includes(value) ? value : "medium";
+}
+
+/** Gets the priority icon. @param {string} priority - Priority. @returns {string} Image path. */
+function getPriorityIcon(priority) {
+  return priorityIcons[normalizeSummaryPriority(priority)];
+}
+
+/** Gets the priority CSS class. @param {string} priority - Priority. @returns {string} CSS class. */
+function getPriorityClass(priority) {
+  return `prio-${normalizeSummaryPriority(priority)}`;
+}
+
+/** Gets the display label for a priority. @param {string} priority - Priority. @returns {string} Priority label. */
+function getPriorityText(priority) {
+  const value = normalizeSummaryPriority(priority);
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+/** Renders the deadline card. @param {Object} task - Task with a due date. @returns {string} HTML. */
+function renderSummaryDeadline(task) {
+  return getDueDateTemplate(
+    getPriorityIcon(task.priority),
+    formatDateLong(task.dueDate),
+    getPriorityText(task.priority)
+  );
+}
+
+/** Displays the next unfinished task deadline. */
+function displayNextDueTask() {
+  const element = document.getElementById("task-info");
+  if (!element) return;
+  const task = getNextDueTask();
+  element.innerHTML = task
+    ? renderSummaryDeadline(task)
+    : "<p>Keine anstehenden Aufgaben gefunden.</p>";
+}
+
+/** Checks whether a task was AI-generated. @param {Object} task - Ticket. @returns {boolean} AI-generated ticket. */
+function isSummaryAiTicket(task) {
+  return task.aiGenerated === true || task.isAiGenerated === true;
+}
+
+/** Counts AI-generated tickets across all five columns. @returns {number} AI ticket count. */
+function getEmailRequestCount() {
+  let count = 0;
+  for (const key of Object.values(summaryColumnKeys)) {
+    count += readSummaryTasks(key).filter(isSummaryAiTicket).length;
+  }
+  return count;
+}
+
+/** Displays the AI ticket count in the existing request card. */
+function displayEmailRequestCount() {
+  setSummaryCount("emailRequestCount", getEmailRequestCount());
 }

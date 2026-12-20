@@ -1,103 +1,135 @@
 let addSubtaskBtn = document.getElementById("add-subtask-btn");
 let subtaskList = [];
 
-/** Schaltet die Sichtbarkeit von Schaltflächen basierend auf dem Eingabewert im Task-Input. @param {boolean} forceShow - Ein Wert, der bestimmt, ob die Schaltflächen immer angezeigt werden sollen, unabhängig von der Eingabe im Task-Input. */
+/**
+ * Updates the visibility of the subtask buttons.
+ * @param {boolean} forceShow - Forces the action buttons to appear.
+ * @returns {void}
+ */
 function toggleButtonVisibility(forceShow) {
   const taskInput = document.getElementById("newSubtask");
-  const confirmButton = document.getElementById("confirmButton");
-  const cancelButton = document.getElementById("cancelButton");
-  const plusButton = document.getElementById("plusButton");
-  const linie = document.getElementById("linie");
-  linie.style.display = "none";
-  confirmButton.style.display = "none";
-  cancelButton.style.display = "none";
-  plusButton.style.display = "inline";
-  if (forceShow || taskInput.value.trim()) {
-    confirmButton.style.display = "inline";
-    cancelButton.style.display = "inline";
-    linie.style.display = "inline";
-    plusButton.style.display = "none";
-  }
+  const show = Boolean(forceShow || taskInput.value.trim());
+
+  document.getElementById("confirmButton").style.display = show ? "inline" : "none";
+  document.getElementById("cancelButton").style.display = show ? "inline" : "none";
+  document.getElementById("linie").style.display = show ? "inline" : "none";
+  document.getElementById("plusButton").style.display = show ? "none" : "inline";
 }
 
-/** Fügt eine neue Unteraufgabe zur Liste hinzu und aktualisiert die Anzeige der Unteraufgaben. */
+/**
+ * Adds a new subtask and updates the list.
+ * @returns {void}
+ */
 function addSubtask() {
   const taskInput = document.getElementById("newSubtask");
   const taskValue = taskInput.value.trim();
-  if (taskValue === "") return;
+  if (!taskValue) return;
   subtaskList.push(taskValue);
   renderSubtasks();
   taskInput.value = "";
   toggleButtonVisibility();
 }
 
-/** Rendert alle Unteraufgaben und zeigt sie im entsprechenden Container an. */
+/**
+ * Renders all subtasks in the subtask container.
+ * @returns {void}
+ */
 function renderSubtasks() {
-  const subtaskContainer = document.getElementById("subtaskLabels");
-  subtaskContainer.innerHTML = "";
-  subtaskList.forEach((subtask, index) => {
-    subtaskContainer.innerHTML += getSubtasksTemplate(subtask, index);
-  });
+  const container = document.getElementById("subtaskLabels");
+  container.innerHTML = subtaskList.map(getSubtasksTemplate).join("");
 }
 
-/** Aktiviert den Bearbeitungsmodus für eine Unteraufgabe, indem die entsprechenden Schaltflächen und Eingabefelder angezeigt werden. @param {number} index - Der Index der Unteraufgabe, die bearbeitet werden soll. */
+/**
+ * Activates editing mode for a subtask.
+ * @param {number} index - Subtask index.
+ * @returns {void}
+ */
 function editSubtask(index) {
-  let editSubtaks = document.getElementById(`edit-subtask-img-${index}`);
-  let deleteSubtask = document.getElementById(`delete-subtask-${index}`);
-  let imagesContainer = document.getElementById(`images-container-${index}`);
-  let confrimEdit = document.getElementById(`confirm-subtask-${index}`);
-  editSubtaks.style.display = "none";
-  confrimEdit.style.display = "flex";
-  deleteSubtask.src = "../Assets/delete.png";
+  const editIcon = document.getElementById(`edit-subtask-img-${index}`);
+  const deleteIcon = document.getElementById(`delete-subtask-${index}`);
+  const imagesContainer = document.getElementById(`images-container-${index}`);
+  const confirmIcon = document.getElementById(`confirm-subtask-${index}`);
+  editIcon.style.display = "none";
+  confirmIcon.style.display = "flex";
+  deleteIcon.src = "../Assets/delete.png";
   imagesContainer.style.flexDirection = "row-reverse";
   inputOnFocus(index);
 }
 
-/** Setzt den Fokus auf das Eingabefeld für die Bearbeitung der Unteraufgabe. @param {number} index - Der Index der Unteraufgabe, deren Eingabefeld fokussiert werden soll. */
+/**
+ * Focuses the subtask input and applies editing styles.
+ * @param {number} index - Subtask index.
+ * @returns {void}
+ */
 function inputOnFocus(index) {
-  let editSubtask = document.getElementById(`edit-subtask-${index}`);
-  let subtaskList = document.getElementById(`subtask-list-${index}`);
-  let subtaskLabel = document.getElementById(`subtask-label-${index}`);
-  let length = editSubtask.value.length;
-  editSubtask.focus();
-  editSubtask.setSelectionRange(length, length);
-  editSubtask.style.backgroundColor = "white";
-  subtaskLabel.style.backgroundColor = "white";
-  subtaskList.style.borderBottom = "1px solid #29abe2";
+  const input = document.getElementById(`edit-subtask-${index}`);
+  const listItem = document.getElementById(`subtask-list-${index}`);
+  const label = document.getElementById(`subtask-label-${index}`);
+  const length = input.value.length;
+  input.focus();
+  input.setSelectionRange(length, length);
+  input.style.backgroundColor = "white";
+  label.style.backgroundColor = "white";
+  listItem.style.borderBottom = "1px solid #29abe2";
 }
 
-/** Bestätigt die Bearbeitung einer Unteraufgabe und aktualisiert die Liste. @param {number} index - Der Index der Unteraufgabe, die bearbeitet werden soll. */
+/**
+ * Saves an edited subtask.
+ * @param {number} index - Subtask index.
+ * @returns {void}
+ */
 function confirmSubtask(index) {
-  const editInput = document.getElementById(`edit-subtask-${index}`);
-  const updatedValue = editInput.value.trim();
-  if (updatedValue) {
-    subtaskList[index] = updatedValue;
-    renderSubtasks();
-  }
+  const input = document.getElementById(`edit-subtask-${index}`);
+  const updatedValue = input.value.trim();
+  if (!updatedValue) return;
+  subtaskList[index] = updatedValue;
+  renderSubtasks();
 }
 
-/** Setzt die Eingabe für eine Unteraufgabe zurück und blendet die Schaltflächen aus. Diese Funktion wird aufgerufen, wenn der Benutzer die Erstellung oder Bearbeitung einer Unteraufgabe abbrechen möchte. */
+/**
+ * Clears the subtask input and resets the buttons.
+ * @returns {void}
+ */
 function cancelSubtask() {
-    document.getElementById("newSubtask").value = "";
-    toggleButtonVisibility();
+  document.getElementById("newSubtask").value = "";
+  toggleButtonVisibility();
 }
 
-/** Löscht eine Unteraufgabe aus der Liste. @param {number} index - Der Index der Unteraufgabe, die gelöscht werden soll. */
+/**
+ * Deletes a subtask from the list.
+ * @param {number} index - Subtask index.
+ * @returns {void}
+ */
 function deleteSubtask(index) {
   subtaskList.splice(index, 1);
   renderSubtasks();
 }
 
-/** Ruft den Wert eines Eingabefelds ab. @param {string} inputId - Die ID des Eingabefelds. @returns {string} - Der bereinigte Wert des Eingabefelds. */
+/**
+ * Returns the trimmed value of an input field.
+ * @param {string} inputId - Input element ID.
+ * @returns {string} Trimmed input value.
+ */
 function getFormInputValue(inputId) {
   return document.getElementById(inputId).value.trim();
 }
 
-/** Zählt die Gesamtanzahl und den Status der Unteraufgaben. @param {Array} subtaskList - Die Liste der Unteraufgaben. @returns {Object} - Ein Objekt, das die Anzahl der erledigten Unteraufgaben und die Gesamtzahl der Unteraufgaben enthält. */
+/**
+ * Counts all subtasks and completed subtasks.
+ * @param {Array} subtaskList - List of subtasks.
+ * @returns {Object} Subtask counts.
+ */
 function countSubtasks(subtaskList) {
   const totalSubtasks = subtaskList.length;
-  const completedSubtasks = subtaskList.filter(
-    (subtask) => subtask.completed,
-  ).length;
+  const completedSubtasks = subtaskList.filter(isCompletedSubtask).length;
   return { completedSubtasks, totalSubtasks };
+}
+
+/**
+ * Checks whether a subtask is completed.
+ * @param {Object|string} subtask - Subtask entry.
+ * @returns {boolean} Completion status.
+ */
+function isCompletedSubtask(subtask) {
+  return Boolean(subtask?.completed);
 }
