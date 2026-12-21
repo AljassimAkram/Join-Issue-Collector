@@ -356,3 +356,35 @@
   }
   
 }
+
+@media (max-width: 830px) {
+  .task-container {
+    overflow-x: auto;
+    cursor: grab;
+    user-select: none;
+    scrollbar-width: none;
+  }
+
+  .task-container.is-scrolling,
+  .task-container.is-scrolling * {
+    cursor: grabbing;
+  }
+
+  .task-container.is-scrolling {
+    scroll-behavior: auto;
+  }
+
+  .user-card:active {
+    opacity: 1;
+    z-index: auto;
+  }
+
+  .task-container.highlight-drop {
+    border-color: transparent;
+    background-color: transparent;
+  }
+
+  .task-container img {
+    -webkit-user-drag: none;
+  }
+}

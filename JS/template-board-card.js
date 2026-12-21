@@ -6,7 +6,7 @@
 function renderTask(task) {
   if (!isValidBoardTicketId(task?.id)) return "";
   return `
-    <div class="user-card" draggable="true" id="${task.id}" ondragstart="drag(event)" onclick="openTaskDetails('${task.id}')">
+    <div class="user-card" draggable="${window.innerWidth > 830}" id="${task.id}" ondragstart="drag(event)" onclick="openTaskDetails('${task.id}')">
       <div class="user-story-card todo">
         ${renderBoardCardHeader(task)}
         <h4>${escapeBoardText(task.title)}</h4>
