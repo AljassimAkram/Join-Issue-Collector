@@ -1,4 +1,4 @@
-const REQUEST_WEBHOOK_URL = "http://localhost:5678/webhook-test/join-request";
+const REQUEST_WEBHOOK_URL = "https://join-issue-collector.app.n8n.cloud/webhook-test/join-request";
 
 const REQUEST_FIELD_LIMITS = {
   name: 80,
