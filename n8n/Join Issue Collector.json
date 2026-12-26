@@ -849,9 +849,9 @@
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "{\n  \"success\": false,\n  \"manualReview\": true,\n  \"message\": \"Daily limit reached. Your request has been forwarded for manual review.\"\n}",
+        "responseBody": "{\n  \"success\": true,\n  \"manualReview\": true,\n  \"message\": \"Daily limit reached. Your request has been forwarded for manual review.\"\n}",
         "options": {
-          "responseCode": 429
+          "responseCode": 202
         }
       },
       "type": "n8n-nodes-base.respondToWebhook",
@@ -1537,7 +1537,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "a3abccd9-8755-46e5-803d-3444c73b299f",
+  "versionId": "23e8efc5-5760-4685-aff1-d5e61eb6da67",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "ffd66d92064fea383f71ac6724d0dc3cd7acf999ffab2b2545183ac2705f49cf"

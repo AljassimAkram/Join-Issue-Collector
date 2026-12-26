@@ -160,7 +160,11 @@ function createRequestError(response, result) {
   return Object.assign(new Error(message), { status: response.status });
 }
 
-/** Sends a request to n8n and verifies its response. @param {Object} data - Request data. @returns {Promise<void>} Submission operation. */
+/**
+ * Sends a request to n8n and returns the confirmed response.
+ * @param {Object} data - Request data.
+ * @returns {Promise<Object>} Response data.
+ */
 async function sendRequestToN8n(data) {
   const response = await fetch(REQUEST_WEBHOOK_URL, {
     method: "POST",
@@ -170,6 +174,7 @@ async function sendRequestToN8n(data) {
   if (!response.ok || result?.success !== true) {
     throw createRequestError(response, result);
   }
+  return result;
 }
 
 /** Resets the request form. */
@@ -197,32 +202,47 @@ function handleRequestSuccess() {
 }
 
 /**
- * Handles a failed request or manual review response.
+ * Handles failed request submissions.
  * @param {Error} error - Request error.
  */
 function handleRequestError(error) {
-  if (error.status === 429) {
-    showFormMessage(error.message);
-    return;
-  }
   console.error("Request error:", error);
-  showFormMessage("The request could not be confirmed. Please check before trying again.");
+  showFormMessage(
+    "The request could not be confirmed. Please check before trying again."
+  );
 }
 
-/** Submits a request while preventing duplicate submissions. @param {Object} data - Request data. @returns {Promise<void>} Submission operation. */
+/**
+ * Submits a request and handles the confirmed response.
+ * @param {Object} data - Request data.
+ * @returns {Promise<void>} Submission operation.
+ */
 async function processRequest(data) {
   if (isRequestSubmitting) return;
   setLoadingState(true);
   showFormMessage("");
   try {
     saveIssueCollectorEmail(data.email);
-    await sendRequestToN8n(data);
-    handleRequestSuccess();
+    const result = await sendRequestToN8n(data);
+    handleRequestResult(result);
   } catch (error) {
     handleRequestError(error);
   } finally {
     setLoadingState(false);
   }
+}
+
+/**
+ * Handles ticket creation and manual review responses.
+ * @param {Object} result - Confirmed response data.
+ */
+function handleRequestResult(result) {
+  if (result.manualReview === true) {
+    resetRequestForm();
+    showFormMessage(result.message);
+    return;
+  }
+  handleRequestSuccess();
 }
 
 /** Handles the request form submission. @param {SubmitEvent} event - Submit event. @returns {Promise<void>} Submission operation. */
