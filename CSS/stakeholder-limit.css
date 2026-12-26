@@ -1,104 +1,10 @@
-* {
-  box-sizing: border-box;
-}
 
-html,
-body {
-  margin: 0;
-  width: 100%;
-  min-height: 100%;
-}
-
-body {
-  min-height: 100vh;
-  font-family: Arial, Helvetica, sans-serif;
-  background-color: #f8f9fa;
-  color: #2a3647;
-}
-
-.limit-page {
-  position: relative;
-  width: 100%;
-  max-width: 1440px;
-  min-height: 100vh;
-  background-color: #f8f9fa;
-}
-
-.logo-link {
-  position: absolute;
-  top: 20px;
-  left: 30px;
-  display: block;
-  z-index: 5;
-}
-
-.join-logo {
-  width: 50px;
-  height: auto;
-  display: block;
-}
-
-.back-button {
-  position: absolute;
-  top: 90px;
-  left: 120px;
-  color: #2a3647;
-  font-size: 26px;
-  font-weight: 400;
-  line-height: 1;
-  text-decoration: none;
-  transition: color 0.15s ease;
-}
-
-.back-button:hover {
-  color: #168fc4;
-}
-
-.request-counter {
-  position: absolute;
-  top: 90px;
-  right: 90px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
+/* Daily limit counter */
+.limit-page .request-counter {
   color: #ff4d2f;
-  font-size: 16px;
 }
 
-.request-counter strong {
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.request-counter span {
-  font-size: 16px;
-  font-weight: 400;
-}
-
-.limit-page > h1 {
-  margin: 0;
-  padding-top: 145px;
-  text-align: center;
-  color: #2a3647;
-  font-size: 46px;
-  font-weight: 700;
-  line-height: 1.1;
-}
-
-.limit-content {
-  width: 760px;
-  margin: 55px auto 0;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 70px;
-}
-
-.limit-text {
-  width: 430px;
-  flex-shrink: 0;
-}
-
+/* Daily limit warning */
 .limit-warning {
   width: 100%;
   margin-bottom: 22px;
@@ -111,138 +17,17 @@ body {
   font-weight: 700;
 }
 
-.limit-text p {
-  margin: 0;
-  color: #2a3647;
-  font-size: 18px;
-  line-height: 1.35;
+/* Manual request button */
+.limit-page .create-request-button {
+  background-color: #2a3647;
 }
 
-.send-email-button {
-  min-height: 42px;
-  margin-top: 32px;
-  padding: 0 16px;
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: 4px;
-  background-color: #168fc4;
-  border-radius: 5px;
-  color: #ffffff;
-  font-size: 18px;
-  text-decoration: none;
-  transition:
-    background-color 0.15s ease,
-    box-shadow 0.15s ease;
-}
-
-.send-email-button:hover {
+.limit-page .create-request-button:hover {
   background-color: #29abe2;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
 }
 
-.send-email-button span {
-  font-size: 14px;
-}
-
-.limit-image {
-  width: 270px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-.limit-image img {
-  width: 270px;
-  height: auto;
-  display: block;
-  object-fit: contain;
-}
-
-footer {
-  position: absolute;
-  bottom: 25px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 24px;
-}
-
-footer a {
-  color: #777777;
-  font-size: 14px;
-  text-decoration: none;
-}
-
-footer a:hover {
-  color: #29abe2;
-}
-
+/* Mobile layout */
 @media (max-width: 600px) {
-  body {
-    background-color: #f8f9fa;
-  }
-
-  .limit-page {
-    min-height: 100dvh;
-    padding: 155px 15px 18px;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .logo-link {
-    top: 20px;
-    left: 15px;
-  }
-
-  .join-logo {
-    width: 55px;
-  }
-
-  .back-button {
-    top: 95px;
-    left: 20px;
-    right: auto;
-    font-size: 28px;
-  }
-
-  .request-counter {
-    top: 95px;
-    right: 15px;
-    font-size: 14px;
-  }
-
-  .request-counter strong,
-  .request-counter span {
-    font-size: 14px;
-  }
-
-  .limit-page > h1 {
-    order: 1;
-    margin: 0;
-    padding: 0;
-    text-align: left;
-    font-size: 36px;
-    line-height: 1;
-  }
-
-  .limit-content {
-    order: 2;
-    width: 100%;
-    margin: 30px 0 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-  }
-
-  .limit-text {
-    width: 100%;
-    display: contents;
-  }
-
   .limit-warning {
     order: 1;
     width: 100%;
@@ -250,58 +35,5 @@ footer a:hover {
     padding: 10px 12px;
     font-size: 14px;
     line-height: 1.2;
-  }
-
-  .limit-image {
-    order: 2;
-    width: 220px;
-    margin: 0 auto 24px;
-  }
-
-  .limit-image img {
-    width: 220px;
-    height: auto;
-  }
-
-  .limit-text p {
-    order: 3;
-    width: 100%;
-    margin: 0;
-    font-size: 14px;
-    line-height: 1.2;
-  }
-
-  .send-email-button {
-    order: 4;
-    align-self: center;
-    width: auto;
-    min-width: 133px;
-    min-height: 41px;
-    margin-top: 36px;
-    padding: 0 18px;
-    background-color: #2a3647;
-    border-radius: 6px;
-    font-size: 14px;
-  }
-
-  .send-email-button span {
-    display: none;
-  }
-
-  footer {
-    position: static;
-    order: 3;
-    width: 100%;
-    margin-top: auto;
-    padding-top: 30px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 27px;
-    transform: none;
-  }
-
-  footer a {
-    font-size: 14px;
   }
 }

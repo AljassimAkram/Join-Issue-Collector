@@ -467,15 +467,28 @@
   height: 41px;
   border-radius: 10px;
 }
+.prio-btn-container button {
+  width: 121px;
+  height: 41px;
+  border: none;
+  border-radius: 10px;
+  box-shadow: 0 0 4px #0000001a;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
 .prio-btn-container .active {
-  box-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
   color: white;
+  font-weight: 700;
 }
 
 .prio-btn-container button:hover {
-  opacity: 0.8;
+  box-shadow: 0 4px 4px #00000040;
 }
-
 .date-input {
   height: 40px;
   border: 1px solid #d1d1d1;

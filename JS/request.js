@@ -191,13 +191,16 @@ function handleRequestSuccess() {
   showSuccessOverlay();
 }
 
-/** Handles a failed request. @param {Error} error - Request error. */
+/**
+ * Handles a failed request or manual review response.
+ * @param {Error} error - Request error.
+ */
 function handleRequestError(error) {
-  console.error("Request error:", error);
   if (error.status === 429) {
-    window.location.href = "./stakeholder-limit.html";
+    showFormMessage(error.message);
     return;
   }
+  console.error("Request error:", error);
   showFormMessage("The request could not be confirmed. Please check before trying again.");
 }
 
@@ -212,7 +215,8 @@ async function processRequest(data) {
     handleRequestSuccess();
   } catch (error) {
     handleRequestError(error);
-    if (error.status !== 429) setLoadingState(false);
+  } finally {
+    setLoadingState(false);
   }
 }
 

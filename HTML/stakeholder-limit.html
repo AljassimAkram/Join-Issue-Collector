@@ -1,17 +1,19 @@
-<!DOCTYPE html>
+
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <title>Join - Daily Limit Reached</title>
+    <link rel="icon" type="image/x-icon" href="../Assets/favIcon.png" />
 
-    <link rel="icon" href="../Assets/favIcon.png" />
+    <link rel="stylesheet" href="../CSS/stakeholder.css" />
     <link rel="stylesheet" href="../CSS/stakeholder-limit.css" />
   </head>
 
   <body>
-    <main class="limit-page">
+    <main class="stakeholder-page limit-page">
       <!-- LOGO -->
       <a href="../index.html" class="logo-link">
         <img
@@ -22,15 +24,11 @@
       </a>
 
       <!-- BACK -->
-      <a
-        href="../index.html"
-        class="back-button"
-        aria-label="Back to home"
-      >
+      <a href="../index.html" class="back-button" aria-label="Back">
         <img src="../Assets/arrow-left-line.png" alt="Back" />
       </a>
 
-      <!-- COUNTER -->
+      <!-- DAILY LIMIT -->
       <div class="request-counter">
         <strong>10 of 10</strong>
         <span>requests used today</span>
@@ -39,38 +37,29 @@
       <!-- TITLE -->
       <h1>Welcome</h1>
 
-      <!-- CONTENT -->
-      <section class="limit-content">
-        <div class="limit-text">
+      <!-- MAIN CONTENT -->
+      <section class="stakeholder-content">
+        <div class="stakeholder-text">
           <div class="limit-warning">
             The daily 10-request limit has been reached!
           </div>
 
           <p>
-            No additional AI-generated tickets will be created until
-            the next day.
+            Need more? No worries — you can still send requests,
+            but our team will review them manually instead of using
+            AI to create tickets.
           </p>
 
-          <p>
-            If you need to submit another request today, you can send
-            an email for manual review with a subject starting with
-            "Join-Ticket".
-          </p>
-
-          <a
-            href="mailto:a.aljassim.dev@gmail.com?subject=Join-Ticket%20"
-            class="send-email-button"
-          >
-            Send email
-            <span>✓</span>
+          <a href="./request.html" class="create-request-button">
+            Create a request
           </a>
         </div>
 
         <!-- ILLUSTRATION -->
-        <div class="limit-image">
+        <div class="stakeholder-image">
           <img
             src="../Assets/stakeholder-limit-illustration.png"
-            alt="Join Kanban illustration"
+            alt="Kanban stakeholder illustration"
           />
         </div>
       </section>

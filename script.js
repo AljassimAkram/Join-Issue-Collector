@@ -187,17 +187,25 @@ function handleWelcomeAnimation() {
     animation.style.display = "none";
     return;
   }
-  setTimeout(hideWelcomeAnimation, 2000, animation);
+  setTimeout(hideWelcomeAnimation, 6000, animation);
 }
 
 /**
- * Hides the welcome animation and stores its state.
+ * Hides the welcome animation.
  * @param {HTMLElement} animation - Animation element.
- * @returns {void}
  */
 function hideWelcomeAnimation(animation) {
   animation.style.display = "none";
-  localStorage.setItem("welcomeAnimationShown", "true");
+}
+
+/**
+ * Controls the initial welcome animation.
+ * @returns {void}
+ */
+function handleWelcomeAnimation() {
+  const animation = document.getElementById("animation");
+  if (!animation) return;
+  setTimeout(hideWelcomeAnimation, 6000, animation);
 }
 
 /**
@@ -211,7 +219,7 @@ function handleMobileWelcome() {
     element.style.display = "none";
     return;
   }
-  setTimeout(hideMobileWelcome, 2000, element);
+  setTimeout(hideMobileWelcome, 6000, element);
 }
 
 /**

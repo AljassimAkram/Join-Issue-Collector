@@ -37,7 +37,7 @@ body {
 
   pointer-events: none;
 
-  animation: desktopSplashFade 1.5s ease forwards;
+  animation: desktopSplashFade 5s ease forwards;
 }
 
 
@@ -362,7 +362,7 @@ body {
 
     pointer-events: none;
 
-    animation: mobileBackgroundFade 4s ease forwards;
+    animation: mobileBackgroundFade 6s ease forwards;
   }
 
 
@@ -386,7 +386,7 @@ body {
 
     transform: translate(-50%, -50%);
 
-    animation: mobileLogoMove 4s ease forwards;
+    animation: mobileLogoMove 6s ease forwards;
   }
 
 
@@ -518,11 +518,6 @@ body {
     color: #2a3647;
   }
 
-
-  /* ===============================================
-     MOBILE ROLES
-  =============================================== */
-
   .role-container {
     display: flex;
     flex-direction: column;
@@ -553,10 +548,6 @@ body {
   }
 
 
-  /* ===============================================
-     MOBILE BUTTONS
-  =============================================== */
-
   .request-button,
   .login-button {
     min-width: 132px;
@@ -578,10 +569,6 @@ body {
     color: #ffffff !important;
   }
 
-
-  /* ===============================================
-     MOBILE FOOTER
-  =============================================== */
 
   .welcome-footer {
     position: static;
@@ -612,13 +599,6 @@ body {
 }
 
 
-/* ==================================================
-   MOBILE BACKGROUND ANIMATION
-
-   Hintergrund bleibt zuerst dunkel
-   und wird danach langsam transparent.
-================================================== */
-
 @keyframes mobileBackgroundFade {
   0%,
   45% {
@@ -630,13 +610,6 @@ body {
   }
 }
 
-
-/* ==================================================
-   MOBILE LOGO ANIMATION
-
-   Logo:
-   Mitte -> oben links -> bleibt dort.
-================================================== */
 
 @keyframes mobileLogoMove {
   0%,
