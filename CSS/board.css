@@ -846,7 +846,7 @@ textarea {
   color: #29abe2;
 }
 
-@media (max-width: 830px) {
+@media (max-width: 1350px) {
   .move-task-button {
     width: 24px;
     height: 24px;
