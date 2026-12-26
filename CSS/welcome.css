@@ -15,11 +15,6 @@ body {
   color: #2a3647;
 }
 
-
-/* ==================================================
-   SPLASH
-================================================== */
-
 .animation {
   position: fixed;
   inset: 0;
@@ -40,9 +35,6 @@ body {
   animation: desktopSplashFade 5s ease forwards;
 }
 
-
-/* DESKTOP SPLASH LOGO */
-
 .welcome-img {
   width: 100px;
   height: 122px;
@@ -50,17 +42,9 @@ body {
   object-fit: contain;
 }
 
-
-/* MOBILE SPLASH LOGO */
-
 .welcome-img-mobile {
   display: none;
 }
-
-
-/* ==================================================
-   PAGE
-================================================== */
 
 .welcome-page {
   position: relative;
@@ -78,18 +62,9 @@ body {
 }
 
 
-/* ==================================================
-   TOP
-================================================== */
-
 .welcome-top {
   display: none;
 }
-
-
-/* ==================================================
-   CARD
-================================================== */
 
 .welcome-card {
   width: 557px;
@@ -107,11 +82,6 @@ body {
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
 }
 
-
-/* ==================================================
-   TITLE
-================================================== */
-
 .welcome-card h1 {
   margin: 0;
 
@@ -123,11 +93,6 @@ body {
   color: #2a3647;
 }
 
-
-/* ==================================================
-   BLUE LINE
-================================================== */
-
 .headline-line {
   width: 76px;
   height: 2px;
@@ -137,11 +102,6 @@ body {
   background-color: #29abe2;
 }
 
-
-/* ==================================================
-   DESCRIPTION
-================================================== */
-
 .welcome-description {
   margin: 0 0 33px;
 
@@ -150,11 +110,6 @@ body {
 
   color: #2a3647;
 }
-
-
-/* ==================================================
-   ROLES
-================================================== */
 
 .role-container {
   display: flex;
@@ -204,11 +159,6 @@ body {
   flex-shrink: 0;
 }
 
-
-/* ==================================================
-   BUTTONS
-================================================== */
-
 .request-button,
 .login-button {
   min-height: 31px;
@@ -232,8 +182,6 @@ body {
 }
 
 
-/* CREATE REQUEST */
-
 .request-button {
   background-color: #168fc4;
 
@@ -249,9 +197,6 @@ body {
   border-color: #29abe2;
 }
 
-
-/* MEMBER LOGIN */
-
 .login-button {
   background-color: #ffffff;
 
@@ -266,11 +211,6 @@ body {
 
   border-color: #29abe2;
 }
-
-
-/* ==================================================
-   FOOTER
-================================================== */
 
 .welcome-footer {
   position: absolute;
@@ -299,11 +239,6 @@ body {
   color: #29abe2;
 }
 
-
-/* ==================================================
-   DESKTOP SPLASH ANIMATION
-================================================== */
-
 @keyframes desktopSplashFade {
   0%,
   40% {
@@ -316,11 +251,6 @@ body {
     visibility: hidden;
   }
 }
-
-
-/* ==================================================
-   MOBILE
-================================================== */
 
 @media (max-width: 600px) {
 
@@ -335,11 +265,6 @@ body {
 
     background-color: #2a3647;
   }
-
-
-  /* ===============================================
-     MOBILE SPLASH
-  =============================================== */
 
   .animation {
     position: absolute;
@@ -389,11 +314,6 @@ body {
     animation: mobileLogoMove 6s ease forwards;
   }
 
-
-  /* ===============================================
-     MOBILE PAGE
-  =============================================== */
-
   .welcome-page {
     position: relative;
 
@@ -408,11 +328,6 @@ body {
 
     background-color: #2a3647;
   }
-
-
-  /* ===============================================
-     SIGN UP OBEN
-  =============================================== */
 
   .welcome-top {
     position: static;
@@ -459,11 +374,6 @@ body {
     text-decoration: none;
   }
 
-
-  /* ===============================================
-     MOBILE CARD
-  =============================================== */
-
   .welcome-card {
     width: 95%;
     min-height: 476px;
@@ -493,7 +403,6 @@ body {
   }
 
 
-  /* BLUE LINE */
 
   .headline-line {
     width: 85px;
@@ -503,9 +412,6 @@ body {
 
     background-color: #29abe2;
   }
-
-
-  /* DESCRIPTION */
 
   .welcome-description {
     margin: 0 0 44px;

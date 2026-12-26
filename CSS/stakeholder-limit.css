@@ -1,10 +1,8 @@
 
-/* Daily limit counter */
 .limit-page .request-counter {
   color: #ff4d2f;
 }
 
-/* Daily limit warning */
 .limit-warning {
   width: 100%;
   margin-bottom: 22px;
@@ -17,7 +15,6 @@
   font-weight: 700;
 }
 
-/* Manual request button */
 .limit-page .create-request-button {
   background-color: #2a3647;
 }
@@ -26,7 +23,7 @@
   background-color: #29abe2;
 }
 
-/* Mobile layout */
+
 @media (max-width: 600px) {
   .limit-warning {
     order: 1;

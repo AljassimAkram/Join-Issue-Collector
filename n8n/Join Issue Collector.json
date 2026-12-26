@@ -10,10 +10,10 @@
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        9504,
-        6160
+        2000,
+        624
       ],
-      "id": "c4f18156-d92e-466f-8b04-cef97452a294",
+      "id": "092de1b2-dae1-48c0-8b1c-d0988d666702",
       "name": "Basic LLM Chain",
       "retryOnFail": true,
       "waitBetweenTries": 5000,
@@ -26,14 +26,14 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1.1,
       "position": [
-        9584,
-        6384
+        2072,
+        840
       ],
-      "id": "6fe40af2-3d9f-45d0-9a9f-e387f9f611b7",
+      "id": "c1629e82-54a8-432b-8daf-b75858b745f6",
       "name": "Google Gemini Chat Model",
       "credentials": {
         "googlePalmApi": {
-          "id": "6uIOUS0yg1zKM4RE",
+          "id": "vY3brNhE7Ln92GHN",
           "name": "Google Gemini(PaLM) Api account"
         }
       }
@@ -44,16 +44,16 @@
         "url": "=https://join-aj-default-rtdb.europe-west1.firebasedatabase.app/boardTickets/{{ $('Prepare Email').first().json.ticketId }}.json?auth={{ $json.idToken }}",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({\n title: $('Parse AI Response into Task Fields').first().json.title,\n description: $('Parse AI Response into Task Fields').first().json.description + '\\n\\nDieses Ticket wurde KI-generiert.',\n dueDate: $('Parse AI Response into Task Fields').first().json.deadline || '',\n priority: $('Parse AI Response into Task Fields').first().json.priority,\n category: $('Parse AI Response into Task Fields').first().json.category,\n categoryLabelColor: $('Parse AI Response into Task Fields').first().json.category === 'User Story' ? '#0038FF' : '#1FD7C1',\n assignedTo: null, subtasks: $('Parse AI Response into Task Fields').first().json.subtasks,\n status: 'triage', lastNotifiedStatus: 'triage', creatorType: 'external',\n creatorName: $('Prepare Email').first().json.sender,\n creatorEmail: $('Prepare Email').first().json.email, isAiGenerated: true\n}) }}",
+        "jsonBody": "={{ JSON.stringify({\n  title: $('Parse AI Response into Task Fields').first().json.title,\n  description: $('Parse AI Response into Task Fields').first().json.description + '\\n\\nDieses Ticket wurde KI-generiert.',\n  dueDate: $('Parse AI Response into Task Fields').first().json.deadline || '',\n  priority: $('Parse AI Response into Task Fields').first().json.priority,\n  category: $('Parse AI Response into Task Fields').first().json.category,\n  categoryLabelColor: $('Parse AI Response into Task Fields').first().json.category === 'User Story' ? '#0038FF' : '#1FD7C1',\n  assignedTo: null,\n  subtasks: $('Parse AI Response into Task Fields').first().json.subtasks,\n  status: 'triage',\n  lastNotifiedStatus: 'triage',\n  creatorType: 'external',\n  creator: $('Prepare Email').first().json.email,\n  creatorName: $('Prepare Email').first().json.source === 'webhook'\n    ? $('Validate Stakeholder Request').first().json.name\n    : String($('Prepare Email').first().json.sender || '')\n        .replace(/\\s*<[^>]*>\\s*$/, '')\n        .trim()\n        .replace(/^\"|\"$/g, '')\n        || $('Prepare Email').first().json.email,\n  creatorEmail: $('Prepare Email').first().json.source === 'webhook'\n    ? $('Validate Stakeholder Request').first().json.email\n    : $('Prepare Email').first().json.email,\n  isAiGenerated: true\n}) }}",
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        10304,
-        5936
+        2800,
+        368
       ],
-      "id": "22b4d4e6-0067-4937-88d9-0a7e6ce887e6",
+      "id": "b744e038-492f-4db8-b7f6-2d326c630144",
       "name": "Create Ticket in Firebase",
       "onError": "continueErrorOutput"
     },
@@ -68,15 +68,15 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        10080,
-        6016
+        2576,
+        464
       ],
-      "id": "1a7ac9f9-0cf7-4088-a8ba-31706895fba3",
+      "id": "6619a2c1-6550-43f2-86ea-364ae20d545e",
       "name": "Sign In Anonymously",
       "credentials": {
         "httpCustomAuth": {
-          "id": "Rxtnc9qLfKqeKqkU",
-          "name": "Custom Auth account"
+          "id": "a2bvkgkdHNBoqI8A",
+          "name": "Firebase Service Auth"
         }
       },
       "onError": "continueErrorOutput"
@@ -92,15 +92,15 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        8384,
-        6128
+        880,
+        528
       ],
-      "id": "48310ea2-ff67-4ec9-9bf4-fdcb76522454",
+      "id": "277eeb3e-ed68-4f61-84a1-65e41ceca3b4",
       "name": "Sign In Anonymously (Counter)",
       "credentials": {
         "httpCustomAuth": {
-          "id": "Rxtnc9qLfKqeKqkU",
-          "name": "Custom Auth account"
+          "id": "a2bvkgkdHNBoqI8A",
+          "name": "Firebase Service Auth"
         }
       }
     },
@@ -127,10 +127,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        8608,
-        6128
+        1104,
+        528
       ],
-      "id": "066b8f2d-b393-4d41-a9e9-c096d067138f",
+      "id": "fa8c408a-b83e-462e-8c67-ed9f00a7cdbd",
       "name": "Get Today's Counter"
     },
     {
@@ -160,10 +160,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        8832,
-        6128
+        1328,
+        528
       ],
-      "id": "233719cf-eb24-4b34-98e7-1e51f3574d92",
+      "id": "05f8118b-36b4-455d-9a58-6963f242cfac",
       "name": "Is Limit Reached?"
     },
     {
@@ -194,10 +194,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        9056,
-        6272
+        1552,
+        816
       ],
-      "id": "3693c1bf-27c0-45ab-81e2-a5a4905769af",
+      "id": "46d02274-0c10-47ac-9d03-ea3ce7a3f752",
       "name": "Increment Today’s Counter"
     },
     {
@@ -211,15 +211,15 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        9280,
-        5856
+        3696,
+        528
       ],
-      "id": "09cf863e-df41-43b4-85ad-66afe6cd86c5",
+      "id": "173c4e9e-f40f-455b-829c-af28912d2f20",
       "name": "Label Gmail Zu bearbeiten (Limit)",
-      "webhookId": "e7d46e40-c4e1-430a-a58e-0fc02d3ef378",
+      "webhookId": "199e903f-76cd-447c-9c1b-b9b8d3558389",
       "credentials": {
         "gmailOAuth2": {
-          "id": "P5wbmK6weyOvguSp",
+          "id": "GC4y7oTaqnPIDb9X",
           "name": "Gmail account"
         }
       }
@@ -235,15 +235,15 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        10976,
-        5888
+        3472,
+        352
       ],
-      "id": "887a6704-817d-4d77-9a1b-970dda57a4ec",
+      "id": "5d44ac1c-8a95-41bf-ae31-82e45d35be2f",
       "name": "Label Gmail Erledigt",
-      "webhookId": "dd0c8479-64a6-49cc-9d91-71e34ab1000c",
+      "webhookId": "412de228-4036-40fc-8a6d-35239f4cd2d8",
       "credentials": {
         "gmailOAuth2": {
-          "id": "P5wbmK6weyOvguSp",
+          "id": "GC4y7oTaqnPIDb9X",
           "name": "Gmail account"
         }
       }
@@ -259,15 +259,15 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        10752,
-        6272
+        3472,
+        1152
       ],
-      "id": "db69e492-2b9d-4939-a29d-48337dbbd204",
+      "id": "b30a4a07-9433-4ce4-a374-9d7355596d18",
       "name": "Label Gmail Zu bearbeiten (Error)",
-      "webhookId": "f82ef4b6-ab56-4241-b2a6-2bd5a91cbc26",
+      "webhookId": "b246afa6-cc54-41c9-b540-52cdb0a7e03f",
       "credentials": {
         "gmailOAuth2": {
-          "id": "P5wbmK6weyOvguSp",
+          "id": "GC4y7oTaqnPIDb9X",
           "name": "Gmail account"
         }
       }
@@ -283,15 +283,15 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        10544,
-        6288
+        3248,
+        1152
       ],
-      "id": "9e5c3ecc-11ff-42bd-8465-c864395562dc",
+      "id": "b08979f1-bb65-4ac5-9243-e5db38ebf862",
       "name": "Send Error Email",
-      "webhookId": "16a9c347-517d-48ee-8d79-a377305257b0",
+      "webhookId": "76bae5e6-ee98-46df-b76e-aa9664350e74",
       "credentials": {
         "gmailOAuth2": {
-          "id": "P5wbmK6weyOvguSp",
+          "id": "GC4y7oTaqnPIDb9X",
           "name": "Gmail account"
         }
       }
@@ -307,15 +307,15 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        10752,
-        5888
+        3248,
+        352
       ],
-      "id": "f0344504-5689-4d78-86cb-8bb964544cbb",
+      "id": "f7f4fc5f-1ea5-4dd7-b8f7-b5759fcc6ed2",
       "name": "Send Confirmation Email",
-      "webhookId": "28b8a412-5c52-4139-aff7-d7b32e2cc795",
+      "webhookId": "ce390b55-b29c-4fce-8418-d224758dfd9b",
       "credentials": {
         "gmailOAuth2": {
-          "id": "P5wbmK6weyOvguSp",
+          "id": "GC4y7oTaqnPIDb9X",
           "name": "Gmail account"
         }
       }
@@ -327,10 +327,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        9856,
-        6080
+        2352,
+        544
       ],
-      "id": "878750fa-57e6-4c17-b53a-213d8905e0f1",
+      "id": "2a0daaa3-9f43-411e-bb63-e2de54b947d5",
       "name": "Parse AI Response into Task Fields",
       "onError": "continueErrorOutput"
     },
@@ -345,15 +345,15 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        9056,
-        5856
+        3472,
+        -32
       ],
-      "id": "e41de449-87e4-4c10-becf-c8ad2c991ba1",
+      "id": "e2d1c7db-f495-4106-b6cc-630d0935ae2b",
       "name": "Send Limit Email",
-      "webhookId": "e8b1ba8c-219c-4679-8f06-299bee34809a",
+      "webhookId": "596289c6-d482-4839-9527-81d26806e4bd",
       "credentials": {
         "gmailOAuth2": {
-          "id": "P5wbmK6weyOvguSp",
+          "id": "GC4y7oTaqnPIDb9X",
           "name": "Gmail account"
         }
       }
@@ -377,14 +377,14 @@
       "type": "n8n-nodes-base.gmailTrigger",
       "typeVersion": 1.4,
       "position": [
-        7488,
-        6128
+        -16,
+        720
       ],
-      "id": "b1b7b888-b6e8-46b4-82ef-6f36fdc62d27",
+      "id": "dce76dee-b0f6-4652-be89-aad803c098c2",
       "name": "Gmail Trigger",
       "credentials": {
         "gmailOAuth2": {
-          "id": "P5wbmK6weyOvguSp",
+          "id": "GC4y7oTaqnPIDb9X",
           "name": "Gmail account"
         }
       }
@@ -396,10 +396,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        7712,
-        6128
+        208,
+        720
       ],
-      "id": "4a7e6428-0fec-49eb-8f06-58c56916a6d3",
+      "id": "512e150d-ec19-49f5-907a-cc82393296fd",
       "name": "Normalize Gmail"
     },
     {
@@ -409,10 +409,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        8176,
-        5872
+        656,
+        528
       ],
-      "id": "71a2a1e5-2eb9-4657-8296-7ea2793f0bc4",
+      "id": "4ff02990-2dc0-4360-9338-a80191fd4f46",
       "name": "Prepare Email"
     },
     {
@@ -426,15 +426,15 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        11200,
-        5888
+        3696,
+        816
       ],
-      "id": "6d778031-48a0-4aef-aaa8-0523534205e2",
+      "id": "0a2f6bc7-6cec-4aa7-970f-0c16a5946bef",
       "name": "Remove Inbox After Success",
-      "webhookId": "63432cb8-5a77-4134-b897-5769513b4fe7",
+      "webhookId": "802165c9-b987-4551-a9a1-b8e8cb679ff7",
       "credentials": {
         "gmailOAuth2": {
-          "id": "P5wbmK6weyOvguSp",
+          "id": "GC4y7oTaqnPIDb9X",
           "name": "Gmail account"
         }
       }
@@ -450,15 +450,15 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        9568,
-        5856
+        3920,
+        528
       ],
-      "id": "e85ab8cc-ff8f-454c-a496-be982b8a6086",
+      "id": "2d5d8535-a191-4287-8281-e527e193f1c9",
       "name": "Remove Inbox After Limit",
-      "webhookId": "b40c1f40-c006-4a67-bba0-4c50c3c110c2",
+      "webhookId": "32a2e202-0b0d-4f31-8f4f-83ddd74768d8",
       "credentials": {
         "gmailOAuth2": {
-          "id": "P5wbmK6weyOvguSp",
+          "id": "GC4y7oTaqnPIDb9X",
           "name": "Gmail account"
         }
       }
@@ -474,15 +474,15 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        10976,
-        6272
+        3696,
+        1152
       ],
-      "id": "75ca3100-9d2d-4e09-bdd9-ccac2e6b677e",
+      "id": "f367a62b-0e5f-4b97-a853-0e025f500690",
       "name": "Remove Inbox After Error",
-      "webhookId": "e25aa58c-6088-4eb7-b12d-51add6db0461",
+      "webhookId": "fdd615a1-be91-4fb5-b369-8200ec6015a4",
       "credentials": {
         "gmailOAuth2": {
-          "id": "P5wbmK6weyOvguSp",
+          "id": "GC4y7oTaqnPIDb9X",
           "name": "Gmail account"
         }
       }
@@ -500,10 +500,10 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.3,
       "position": [
-        7488,
-        6912
+        -240,
+        1376
       ],
-      "id": "f97fa9ab-799f-4ae8-bdbd-59650b304ec0",
+      "id": "0dec1099-2ea5-4795-980b-18d9eb28bd44",
       "name": "Status Poll (Every Minute)"
     },
     {
@@ -517,15 +517,15 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        7712,
-        6912
+        -16,
+        1376
       ],
-      "id": "e2ede4e7-65b1-479e-930f-9e8b6345777a",
+      "id": "9919bc27-678f-493f-8dfb-2f3d59cef5f8",
       "name": "Status Firebase Sign In",
       "credentials": {
         "httpCustomAuth": {
-          "id": "Rxtnc9qLfKqeKqkU",
-          "name": "Custom Auth account"
+          "id": "a2bvkgkdHNBoqI8A",
+          "name": "Firebase Service Auth"
         }
       }
     },
@@ -537,23 +537,23 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        7936,
-        6912
+        208,
+        1376
       ],
-      "id": "3fd1e2d8-b1d1-4e62-99b5-7eb4dc993ba8",
+      "id": "28479900-566c-4705-9f82-1778fd13064c",
       "name": "Status Get All Tasks"
     },
     {
       "parameters": {
-        "jsCode": "/** Filters tickets with a changed status and a valid recipient. */\nconst tasks = $input.first().json || {};\n\nreturn Object.entries(tasks)\n  .filter(([id, t]) =>\n    !id.startsWith(\"webhook-\") &&\n    t &&\n    ['internal', 'external'].includes(t.creatorType) &&\n    /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(t.creatorEmail || '') &&\n    t.status &&\n    t.lastNotifiedStatus &&\n    t.status !== t.lastNotifiedStatus\n  )\n  .map(([id, t]) => ({ json: { ...t, taskKey: id } }));"
+        "jsCode": "/** Filters tickets with a changed status and a valid recipient. */\nconst tasks = $input.first().json || {};\n\nreturn Object.entries(tasks)\n  .filter(([id, t]) =>\n    t &&\n    ['internal', 'external'].includes(t.creatorType) &&\n    /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(t.creatorEmail || '') &&\n    t.status &&\n    t.lastNotifiedStatus &&\n    t.status !== t.lastNotifiedStatus\n  )\n  .map(([id, t]) => ({ json: { ...t, taskKey: id } }));"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        8160,
-        6912
+        432,
+        1376
       ],
-      "id": "d34ebe48-69cd-4f4e-90a5-a21330467fb5",
+      "id": "e02ae049-2817-49ea-8081-b32b23926afc",
       "name": "Status Filter Changes"
     },
     {
@@ -567,15 +567,15 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        8384,
-        6912
+        656,
+        1376
       ],
-      "id": "534e0cde-74dd-4442-a78d-e76bf9a0ea04",
+      "id": "a28a9013-8a96-4d89-910d-0dbca308ec8a",
       "name": "Status Send Email",
-      "webhookId": "1adddb22-b77e-4d1e-a124-8bad32819f3f",
+      "webhookId": "66744c6c-efb5-4745-9805-fd5884873465",
       "credentials": {
         "gmailOAuth2": {
-          "id": "P5wbmK6weyOvguSp",
+          "id": "GC4y7oTaqnPIDb9X",
           "name": "Gmail account"
         }
       }
@@ -592,10 +592,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        8608,
-        6912
+        880,
+        1376
       ],
-      "id": "22ea0140-36f4-4c56-be08-2fc9fd9ef5d4",
+      "id": "e6a6311f-9b10-4835-8093-412671431aff",
       "name": "Status Mark Notified"
     },
     {
@@ -625,10 +625,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        9280,
-        6272
+        1776,
+        816
       ],
-      "id": "9e26a837-34ac-4002-80c4-60ddbefe8d2f",
+      "id": "ebdeb4f2-8138-4836-92b8-8cffe95c469b",
       "name": "Counter Reserved?"
     },
     {
@@ -659,10 +659,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        7936,
-        6128
+        432,
+        720
       ],
-      "id": "5aad51b7-3bda-4291-856a-e76b1ef30c4b",
+      "id": "fa92b195-2c19-450c-b775-0ac1469e350b",
       "name": "Is Valid Ticket Email?"
     },
     {
@@ -671,30 +671,30 @@
         "path": "join-request",
         "responseMode": "responseNode",
         "options": {
-          "allowedOrigins": "http://127.0.0.1:5500"
+          "allowedOrigins": "https://akram-aljassim.de"
         }
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        7376,
-        5424
+        -240,
+        432
       ],
-      "id": "bd398b15-5b1f-4e60-8295-8a4c105fcac3",
+      "id": "041ac637-e407-4c2f-84f0-0c3df39ca4cd",
       "name": "Stakeholder Webhook",
-      "webhookId": "6618f383-51eb-4de2-8c17-2aa8ef393c9a"
+      "webhookId": "966a2b2c-539a-45a2-89cb-97a3793abb09"
     },
     {
       "parameters": {
-        "jsCode": "/**\n * Normalizes a submitted text field.\n * @param {unknown} value - Submitted value.\n * @returns {string} Normalized text.\n */\nfunction normalizeField(value) {\n  return typeof value === \"string\" ? value.trim() : \"\";\n}\n\n/**\n * Validates an email address.\n * @param {string} email - Submitted email.\n * @returns {boolean} Whether the email is valid.\n */\nfunction isValidEmail(email) {\n  return /^[a-z0-9_%+-]+(?:\\.[a-z0-9_%+-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}$/i.test(email);\n}\n\n/**\n * Validates required fields and length limits.\n * @param {Object} data - Normalized request.\n * @returns {boolean} Whether the request is valid.\n */\nfunction isValidRequest(data) {\n  return Boolean(\n    data.name && data.name.length <= 80 &&\n    data.email.length <= 120 && isValidEmail(data.email) &&\n    data.subject && data.subject.length <= 140 &&\n    data.body && data.body.length <= 2500\n  );\n}\n\nconst input = $input.first().json.body || {};\n\nconst data = {\n  name: normalizeField(input.name),\n  email: normalizeField(input.email).toLowerCase(),\n  subject: normalizeField(input.subject),\n  body: normalizeField(input.body)\n};\n\nconst origin = $input.first().json.headers?.origin;\nconst allowedOrigin = origin === \"http://127.0.0.1:5500\";\n\nreturn [{\n  json: {\n    ...data,\n    valid: allowedOrigin && isValidRequest(data)\n  }\n}];"
+        "jsCode": "/**\n * Normalizes a submitted text field.\n * @param {unknown} value - Submitted value.\n * @returns {string} Normalized text.\n */\nfunction normalizeField(value) {\n  return typeof value === \"string\" ? value.trim() : \"\";\n}\n\n/**\n * Validates an email address.\n * @param {string} email - Submitted email.\n * @returns {boolean} Whether the email is valid.\n */\nfunction isValidEmail(email) {\n  return /^[a-z0-9_%+-]+(?:\\.[a-z0-9_%+-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}$/i.test(email);\n}\n\n/**\n * Validates required fields and length limits.\n * @param {Object} data - Normalized request.\n * @returns {boolean} Whether the request is valid.\n */\nfunction isValidRequest(data) {\n  return Boolean(\n    data.name && data.name.length <= 80 &&\n    data.email.length <= 120 && isValidEmail(data.email) &&\n    data.subject && data.subject.length <= 140 &&\n    data.body && data.body.length <= 2500\n  );\n}\n\nconst input = $input.first().json.body || {};\n\nconst data = {\n  name: normalizeField(input.name),\n  email: normalizeField(input.email).toLowerCase(),\n  subject: normalizeField(input.subject),\n  body: normalizeField(input.body)\n};\n\nconst origin = $input.first().json.headers?.origin;\nconst allowedOrigin = origin === \"https://akram-aljassim.de\";\n\nreturn [{\n  json: {\n    ...data,\n    valid: allowedOrigin && isValidRequest(data)\n  }\n}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        7600,
-        5424
+        -16,
+        432
       ],
-      "id": "37c67c1e-0f8a-41a3-b80b-33230bf30681",
+      "id": "035d8929-7726-42f0-a804-d65d6bae78d1",
       "name": "Validate Stakeholder Request"
     },
     {
@@ -725,10 +725,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        7824,
-        5424
+        208,
+        432
       ],
-      "id": "4cda601a-eb92-42c8-ada5-29179e4c8623",
+      "id": "58c28220-9bea-40f3-9732-8c454c59c559",
       "name": "Is Valid Stakeholder Request?"
     },
     {
@@ -742,10 +742,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        7808,
-        5728
+        432,
+        528
       ],
-      "id": "2db5e4bf-38a9-41c2-8f70-8c40958504cc",
+      "id": "f23f27f8-efd6-4150-ae2f-56cea14d36f8",
       "name": "Invalid Request Response"
     },
     {
@@ -755,10 +755,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        8048,
-        5328
+        432,
+        336
       ],
-      "id": "58acf10f-1525-46d1-b531-631e0e775395",
+      "id": "d6d0fa5c-72f8-4cf5-b2d4-0a10517ae5d2",
       "name": "Normalize Stakeholder Request"
     },
     {
@@ -789,10 +789,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        10528,
-        5888
+        3024,
+        272
       ],
-      "id": "fedd6cc1-ac5f-49af-842b-9d3fb15c7834",
+      "id": "0532d9c1-a697-460b-b242-df62b808a58f",
       "name": "Is Webhook Success?"
     },
     {
@@ -806,10 +806,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        10736,
-        5728
+        3472,
+        160
       ],
-      "id": "d257fc61-5ff2-47b0-9bbe-62eed7996716",
+      "id": "e72c3dfc-37fb-4f97-9d23-e4b4d9e7fd22",
       "name": "Request Success Response"
     },
     {
@@ -840,16 +840,16 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        8752,
-        5760
+        3248,
+        -128
       ],
-      "id": "3c3e8aa0-fcb4-48e4-be9a-e20836d07e7b",
+      "id": "6589646c-7f19-4571-9066-8463c646aa68",
       "name": "Is Webhook Limit?"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "{\n  \"success\": false,\n  \"message\": \"Daily request limit reached.\"\n}",
+        "responseBody": "{\n  \"success\": false,\n  \"manualReview\": true,\n  \"message\": \"Daily limit reached. Your request has been forwarded for manual review.\"\n}",
         "options": {
           "responseCode": 429
         }
@@ -857,10 +857,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        8976,
-        5664
+        3920,
+        -272
       ],
-      "id": "b5eab436-ea22-4190-b288-e4c9f89b0918",
+      "id": "783b5406-8b99-4c7f-a4ab-39ec59c109f6",
       "name": "Request Limit Response"
     },
     {
@@ -891,10 +891,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        10304,
-        6272
+        3024,
+        800
       ],
-      "id": "bc1c0c87-5c13-4b29-abf0-c27194e93479",
+      "id": "95890ec9-704c-494b-8010-3ce25bb0ea17",
       "name": "Is Webhook Error?"
     },
     {
@@ -908,11 +908,134 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        10544,
-        6128
+        3888,
+        224
       ],
-      "id": "31e21448-b160-45b7-b118-465a49058971",
+      "id": "d9360f75-4f83-4c3d-a946-3a66d3063d9e",
       "name": "Request Error Response"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Prepare Email').first().json.email }}",
+        "subject": "Join Issue Collector – Ticket created",
+        "emailType": "text",
+        "message": "=Hello, your ticket was created in Triage. Title: {{ $('Parse AI Response into Task Fields').first().json.title }}. Best regards, Join Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3248,
+        160
+      ],
+      "id": "44058629-aa8f-4c3e-8f06-20f6707892d3",
+      "name": "Send Webhook Confirmation Email",
+      "webhookId": "7735ecdd-58fc-4efc-9557-f87ed3c97d47",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GC4y7oTaqnPIDb9X",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Prepare Email').first().json.email }}",
+        "subject": "Join Issue Collector – Daily limit reached",
+        "emailType": "text",
+        "message": "Hello, the daily limit of 10 tickets has been reached. No ticket was created. Please try again tomorrow. Best regards, Join Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3696,
+        -272
+      ],
+      "id": "0c7d46a8-a104-467f-a6a7-5bd99846a425",
+      "name": "Send Webhook Limit Email",
+      "webhookId": "06b9fa90-6505-4740-a189-c269c68c8790",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GC4y7oTaqnPIDb9X",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Prepare Email').first().json.email }}",
+        "subject": "Join Issue Collector – Manual review needed",
+        "emailType": "text",
+        "message": "Hello, your request was received, but automatic processing failed. Our team will review it manually. Best regards, Join Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3472,
+        544
+      ],
+      "id": "28df62b9-dbc5-4cae-a601-9acee9902599",
+      "name": "Send Webhook Error Email",
+      "webhookId": "cc3ee108-1ace-4aa6-ba48-fc28f405b586",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GC4y7oTaqnPIDb9X",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "a.aljassim.dev@gmail.com",
+        "subject": "[Manual Review] Failed Website Request",
+        "emailType": "text",
+        "message": "={{ \n'Sender: ' + $('Prepare Email').first().json.sender +\n'\\nEmail: ' + $('Prepare Email').first().json.email +\n'\\nSubject: ' + $('Prepare Email').first().json.subject +\n'\\n\\nDescription:\\n' + $('Prepare Email').first().json.body\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3248,
+        624
+      ],
+      "id": "2f2321a0-e036-43a9-8b10-6360ebf5eacc",
+      "name": "Forward Failed Webhook Request",
+      "webhookId": "f450eb7f-c946-4842-b6f4-c1f167184117",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GC4y7oTaqnPIDb9X",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "a.aljassim.dev@gmail.com",
+        "subject": "[Manual Review] Daily Limit Reached",
+        "emailType": "text",
+        "message": "={{\n'Daily request limit reached. Manual review required.' +\n'\\n\\nSender: ' + $('Prepare Email').first().json.sender +\n'\\nEmail: ' + $('Prepare Email').first().json.email +\n'\\nSubject: ' + $('Prepare Email').first().json.subject +\n'\\n\\nDescription:\\n' + $('Prepare Email').first().json.body\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3472,
+        -224
+      ],
+      "id": "fde2352b-d055-415d-800f-1437316b0c27",
+      "name": "Forward Limit Webhook Request",
+      "webhookId": "36b19424-9287-46f1-8d39-d221fd531f3b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GC4y7oTaqnPIDb9X",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueErrorOutput"
     }
   ],
   "pinData": {},
@@ -1289,7 +1412,7 @@
       "main": [
         [
           {
-            "node": "Request Success Response",
+            "node": "Send Webhook Confirmation Email",
             "type": "main",
             "index": 0
           }
@@ -1307,7 +1430,7 @@
       "main": [
         [
           {
-            "node": "Request Limit Response",
+            "node": "Forward Limit Webhook Request",
             "type": "main",
             "index": 0
           }
@@ -1321,16 +1444,11 @@
         ]
       ]
     },
-    "Request Limit Response": {
-      "main": [
-        []
-      ]
-    },
     "Is Webhook Error?": {
       "main": [
         [
           {
-            "node": "Request Error Response",
+            "node": "Forward Failed Webhook Request",
             "type": "main",
             "index": 0
           }
@@ -1343,20 +1461,88 @@
           }
         ]
       ]
+    },
+    "Send Webhook Confirmation Email": {
+      "main": [
+        [
+          {
+            "node": "Request Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Webhook Limit Email": {
+      "main": [
+        [
+          {
+            "node": "Request Limit Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Webhook Error Email": {
+      "main": [
+        [
+          {
+            "node": "Request Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Forward Failed Webhook Request": {
+      "main": [
+        [
+          {
+            "node": "Send Webhook Error Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Request Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Forward Limit Webhook Request": {
+      "main": [
+        [
+          {
+            "node": "Send Webhook Limit Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Request Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate",
-    "availableInMCP": false
+    "binaryMode": "separate"
   },
-  "versionId": "4225e90c-a972-417f-afc1-79d488ac75a5",
+  "versionId": "a309dfcc-34d3-4387-90ec-65877465a858",
   "meta": {
     "templateCredsSetupCompleted": true,
-    "instanceId": "59da82d2b0941e715b77408769fe3a4a57a0c6cbb4d6ee210d7f4c19ef2e33f8"
+    "instanceId": "ffd66d92064fea383f71ac6724d0dc3cd7acf999ffab2b2545183ac2705f49cf"
   },
   "nodeGroups": [],
-  "id": "ugPfTvSanOHbUxpB",
+  "id": "nf5ayl8A8poILhX0",
   "tags": []
 }
