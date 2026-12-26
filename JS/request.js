@@ -233,15 +233,10 @@ async function processRequest(data) {
 }
 
 /**
- * Handles ticket creation and manual review responses.
+ * Handles successful ticket creation and manual review requests.
  * @param {Object} result - Confirmed response data.
  */
 function handleRequestResult(result) {
-  if (result.manualReview === true) {
-    resetRequestForm();
-    showFormMessage(result.message);
-    return;
-  }
   handleRequestSuccess();
 }
 

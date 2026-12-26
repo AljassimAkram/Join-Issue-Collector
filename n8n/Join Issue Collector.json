@@ -944,7 +944,7 @@
         "sendTo": "={{ $('Prepare Email').first().json.email }}",
         "subject": "Join Issue Collector – Daily limit reached",
         "emailType": "text",
-        "message": "Hello, the daily limit of 10 tickets has been reached. No ticket was created. Please try again tomorrow. Best regards, Join Team",
+        "message": "Hello,  Your daily limit of 10 AI-generated tickets has been reached.  Your request has been successfully forwarded to our team for manual review. No AI-generated ticket has been created.  You do not need to submit your request again.  Thank you for your understanding.  Best regards, Join Team",
         "options": {}
       },
       "type": "n8n-nodes-base.gmail",
@@ -1537,7 +1537,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "23e8efc5-5760-4685-aff1-d5e61eb6da67",
+  "versionId": "d773c674-fe8d-4752-9718-f13cd85e3b64",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "ffd66d92064fea383f71ac6724d0dc3cd7acf999ffab2b2545183ac2705f49cf"
