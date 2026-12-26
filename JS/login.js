@@ -143,20 +143,35 @@ async function finishAuthenticatedLogin(user) {
   }
 }
 
-/** Creates the unauthenticated guest profile. @returns {Object} Guest profile. */
-function createGuestLoginProfile() {
-  return { name: "", email: null, color: "#95a5a6", initialien: "G" };
+/**
+ * Creates an authenticated guest profile.
+ * @param {string} uid - Firebase user ID.
+ * @returns {Object} Guest profile.
+ */
+function createGuestLoginProfile(uid) {
+  return {
+    uid,
+    name: "",
+    email: null,
+    color: "#95a5a6",
+    initialien: "G"
+  };
 }
 
-/** Starts a guest session without authenticated Firebase access. @returns {Promise<void>} Guest login operation. */
+/**
+ * Starts an authenticated anonymous guest session.
+ * @returns {Promise<void>} Guest login operation.
+ */
 async function guestLogin() {
   if (isLoginPending) return;
   clearLoginErrors();
   setLoginPending(true);
   try {
-    const { auth } = await import("./firebase-auth.js");
-    await auth.signOut();
-    loginUser(createGuestLoginProfile());
+    const { auth, signInAnonymously } = await import("./firebase-auth.js");
+    await auth.authStateReady();
+    if (auth.currentUser && !auth.currentUser.isAnonymous) await auth.signOut();
+    const credential = await signInAnonymously(auth);
+    loginUser(createGuestLoginProfile(credential.user.uid));
   } catch (error) {
     handleLoginFailure(error);
   } finally {

@@ -157,6 +157,7 @@
   flex-direction: row;
   justify-content: space-between;
   margin-bottom: 32px;
+  max-width: 910px;
 }
 
 .page-title {

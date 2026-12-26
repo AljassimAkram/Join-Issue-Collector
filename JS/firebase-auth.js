@@ -3,6 +3,7 @@ import {
   getAuth,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  signInAnonymously,
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import {
   getDatabase,
@@ -37,4 +38,5 @@ export {
   update,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  signInAnonymously,
 };
