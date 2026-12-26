@@ -40,11 +40,12 @@ function getEmailKey(email) {
 }
 
 /**
- * Builds the global daily request counter URL.
+ * Builds the individual daily request counter URL.
  * @returns {string} Counter URL.
  */
 function getRequestCountUrl() {
-  return `${FIREBASE_URL}issueCollectorUsage/${getTodayKey()}/count.json`;
+  const userId = getRequestUserId();
+  return `${FIREBASE_URL}issueCollectorUsage/${getTodayKey()}/${userId}/count.json`;
 }
 
 /**

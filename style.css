@@ -35,18 +35,16 @@ a {
 
 #main-content {
   width: calc(100vw - 234px);
-  max-width: calc(1440px - 234px);
+  max-width: none;
   display: flex;
   flex-direction: column;
 }
+
 #frame {
   width: 100%;
-  max-width: 1440px;
-  margin: 0 auto;
-  
+  max-width: none;
+  margin: 0;
 }
-
-
 
 h1 {
   font-family: Inter;

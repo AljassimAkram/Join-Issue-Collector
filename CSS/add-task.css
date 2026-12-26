@@ -1,4 +1,6 @@
-
+#main-content {
+  max-width: 1440px;
+}
 
 .prio-container {
   display: flex;

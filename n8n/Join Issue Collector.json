@@ -26,8 +26,8 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1.1,
       "position": [
-        2072,
-        840
+        2080,
+        848
       ],
       "id": "c1629e82-54a8-432b-8daf-b75858b745f6",
       "name": "Google Gemini Chat Model",
@@ -106,7 +106,7 @@
     },
     {
       "parameters": {
-        "url": "=https://join-aj-default-rtdb.europe-west1.firebasedatabase.app/issueCollectorUsage/{{ $('Prepare Email').first().json.day }}.json?auth={{ $json.idToken }}",
+        "url": "=https://join-aj-default-rtdb.europe-west1.firebasedatabase.app/issueCollectorUsage/{{ $('Prepare Email').first().json.day }}/{{ encodeURIComponent($('Prepare Email').first().json.counterKey) }}.json?auth={{ $json.idToken }}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -169,7 +169,7 @@
     {
       "parameters": {
         "method": "PUT",
-        "url": "=https://join-aj-default-rtdb.europe-west1.firebasedatabase.app/issueCollectorUsage/{{ $('Prepare Email').first().json.day }}.json?auth={{ $('Sign In Anonymously (Counter)').first().json.idToken }}",
+        "url": "=https://join-aj-default-rtdb.europe-west1.firebasedatabase.app/issueCollectorUsage/{{ $('Prepare Email').first().json.day }}/{{ encodeURIComponent($('Prepare Email').first().json.counterKey) }}.json?auth={{ $('Sign In Anonymously (Counter)').first().json.idToken }}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -404,7 +404,7 @@
     },
     {
       "parameters": {
-        "jsCode": "/**\n * Prepares Gmail and webhook requests for shared processing.\n * @param {Object} data - Normalized request data.\n * @returns {Object} Prepared request.\n */\nfunction prepareRequest(data) {\n  const source = data.source || \"gmail\";\n  const email = (data.email ||\n    (data.sender.match(/<([^>]+)>/)?.[1] || data.sender)).trim();\n\n  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))\n    throw new Error(\"Invalid sender\");\n\n  const day = $now.setZone(\"Europe/Berlin\").toFormat(\"yyyy-MM-dd\");\n  const ticketId = `${source}-${data.messageId}`;\n  return { ...data, source, email, day, ticketId };\n}\n\nreturn [{ json: prepareRequest($input.first().json) }];"
+        "jsCode": "/**\n * Creates an individual counter key for each request source.\n * @param {Object} data - Normalized request data.\n * @param {string} email - Sender email address.\n * @returns {string} Individual counter key.\n */\nfunction getCounterKey(data, email) {\n  if (data.source === \"webhook\") {\n    if (!data.userId) throw new Error(\"Missing browser ID\");\n    return data.userId;\n  }\n  const key = encodeURIComponent(email.toLowerCase()).replace(/\\./g, \"%2E\");\n  return `gmail-${key}`;\n}\n\n/**\n * Prepares Gmail and webhook requests for shared processing.\n * @param {Object} data - Normalized request data.\n * @returns {Object} Prepared request.\n */\nfunction prepareRequest(data) {\n  const source = data.source || \"gmail\";\n  const email = (data.email ||\n    (data.sender.match(/<([^>]+)>/)?.[1] || data.sender)).trim();\n\n  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))\n    throw new Error(\"Invalid sender\");\n\n  const day = $now.setZone(\"Europe/Berlin\").toFormat(\"yyyy-MM-dd\");\n  const ticketId = `${source}-${data.messageId}`;\n  const counterKey = getCounterKey(data, email);\n  return { ...data, source, email, day, ticketId, counterKey };\n}\n\nreturn [{ json: prepareRequest($input.first().json) }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -686,7 +686,7 @@
     },
     {
       "parameters": {
-        "jsCode": "/**\n * Normalizes a submitted text field.\n * @param {unknown} value - Submitted value.\n * @returns {string} Normalized text.\n */\nfunction normalizeField(value) {\n  return typeof value === \"string\" ? value.trim() : \"\";\n}\n\n/**\n * Validates an email address.\n * @param {string} email - Submitted email.\n * @returns {boolean} Whether the email is valid.\n */\nfunction isValidEmail(email) {\n  return /^[a-z0-9_%+-]+(?:\\.[a-z0-9_%+-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}$/i.test(email);\n}\n\n/**\n * Validates required fields and length limits.\n * @param {Object} data - Normalized request.\n * @returns {boolean} Whether the request is valid.\n */\nfunction isValidRequest(data) {\n  return Boolean(\n    data.name && data.name.length <= 80 &&\n    data.email.length <= 120 && isValidEmail(data.email) &&\n    data.subject && data.subject.length <= 140 &&\n    data.body && data.body.length <= 2500\n  );\n}\n\nconst input = $input.first().json.body || {};\n\nconst data = {\n  name: normalizeField(input.name),\n  email: normalizeField(input.email).toLowerCase(),\n  subject: normalizeField(input.subject),\n  body: normalizeField(input.body)\n};\n\nconst origin = $input.first().json.headers?.origin;\nconst allowedOrigin = origin === \"https://akram-aljassim.de\";\n\nreturn [{\n  json: {\n    ...data,\n    valid: allowedOrigin && isValidRequest(data)\n  }\n}];"
+        "jsCode": "/**\n * Normalizes a submitted text field.\n * @param {unknown} value - Submitted value.\n * @returns {string} Normalized text.\n */\nfunction normalizeField(value) {\n  return typeof value === \"string\" ? value.trim() : \"\";\n}\n\n/**\n * Validates an email address.\n * @param {string} email - Submitted email.\n * @returns {boolean} Whether the email is valid.\n */\nfunction isValidEmail(email) {\n  return /^[a-z0-9_%+-]+(?:\\.[a-z0-9_%+-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}$/i.test(email);\n}\n\n/**\n * Validates the browser UUID.\n * @param {string} userId - Submitted browser ID.\n * @returns {boolean} Whether the ID is valid.\n */\nfunction isValidUserId(userId) {\n  return /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId);\n}\n\n/**\n * Validates required fields and length limits.\n * @param {Object} data - Normalized request.\n * @returns {boolean} Whether the request is valid.\n */\nfunction isValidRequest(data) {\n  return Boolean(\n    isValidUserId(data.userId) &&\n    data.name && data.name.length <= 80 &&\n    data.email.length <= 120 && isValidEmail(data.email) &&\n    data.subject && data.subject.length <= 140 &&\n    data.body && data.body.length <= 2500\n  );\n}\n\nconst input = $input.first().json.body || {};\n\nconst data = {\n  userId: normalizeField(input.userId).toLowerCase(),\n  name: normalizeField(input.name),\n  email: normalizeField(input.email).toLowerCase(),\n  subject: normalizeField(input.subject),\n  body: normalizeField(input.body)\n};\n\nconst origin = $input.first().json.headers?.origin;\nconst allowedOrigin = origin === \"https://akram-aljassim.de\";\n\nreturn [{\n  json: {\n    ...data,\n    valid: allowedOrigin && isValidRequest(data)\n  }\n}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -750,7 +750,7 @@
     },
     {
       "parameters": {
-        "jsCode": "/**\n * Normalizes stakeholder requests for shared ticket processing.\n * @param {Object} data - Validated request data.\n * @returns {Object} Normalized request.\n */\nfunction normalizeRequest(data) {\n  return {\n    source: \"webhook\",\n    messageId: String($execution.id),\n    sender: `${data.name} <${data.email}>`,\n    email: data.email,\n    subject: data.subject,\n    body: data.body\n  };\n}\n\nreturn [{ json: normalizeRequest($input.first().json) }];"
+        "jsCode": "/**\n * Normalizes stakeholder requests for shared ticket processing.\n * @param {Object} data - Validated request data.\n * @returns {Object} Normalized request.\n */\nfunction normalizeRequest(data) {\n  return {\n    source: \"webhook\",\n    messageId: String($execution.id),\n    userId: data.userId,\n    sender: `${data.name} <${data.email}>`,\n    email: data.email,\n    subject: data.subject,\n    body: data.body\n  };\n}\n\nreturn [{ json: normalizeRequest($input.first().json) }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -1537,7 +1537,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "a309dfcc-34d3-4387-90ec-65877465a858",
+  "versionId": "a3abccd9-8755-46e5-803d-3444c73b299f",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "ffd66d92064fea383f71ac6724d0dc3cd7acf999ffab2b2545183ac2705f49cf"

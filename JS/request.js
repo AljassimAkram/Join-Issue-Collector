@@ -128,9 +128,14 @@ function setLoadingState(loading) {
   button.classList.toggle("is-loading", loading);
 }
 
-/** Creates URL-encoded request data for n8n. @param {Object} data - Request data. @returns {URLSearchParams} Encoded request. */
+/**
+ * Creates URL-encoded request data for n8n.
+ * @param {Object} data - Request data.
+ * @returns {URLSearchParams} Encoded request.
+ */
 function createRequestParams(data) {
   return new URLSearchParams({
+    userId: getRequestUserId(),
     name: data.name,
     email: data.email,
     sender: data.sender,
