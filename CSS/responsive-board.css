@@ -388,3 +388,68 @@
     -webkit-user-drag: none;
   }
 }
+
+
+@media (max-width: 490px) {
+  .modal {
+    box-sizing: border-box;
+    padding: 16px;
+  }
+
+  .modal-content {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 20px;
+  }
+
+  .task-modal {
+    min-width: 0;
+    padding-right: 0;
+  }
+
+  .modal-top-row {
+    flex-wrap: wrap;
+  }
+
+  .modal-top-row #modalCategory {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .ai-generated-label {
+    white-space: nowrap;
+  }
+
+  .modalCreator {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 12px;
+  }
+
+  #modalCreator {
+    display: contents;
+  }
+
+  .creator-badge {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: start;
+    white-space: nowrap;
+  }
+
+  .creator-name {
+    grid-column: 2;
+    grid-row: 2;
+    width: auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .creator-action {
+    grid-column: 3;
+    grid-row: 2;
+    margin-left: 0;
+    white-space: nowrap;
+  }
+}

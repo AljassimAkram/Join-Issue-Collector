@@ -4,20 +4,20 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "=You are an assistant that analyzes incoming feature request or bug report emails for a Kanban board tool called \"Join\".\n\nAnalyze the following email and extract the following information. Respond with ONLY a valid JSON object (no markdown, no explanation), in this exact format:\n\n{\n  \"category\": \"Technical Task\" or \"User Story\",\n  \"title\": \"a short, concise ticket title\",\n  \"priority\": \"urgent\" or \"medium\" or \"low\",\n  \"deadline\": \"YYYY-MM-DD\" or null if no deadline is mentioned,\n  \"subtasks\": [\"short subtask 1\", \"short subtask 2\"] or [] if none are mentioned,\n  \"description\": \"a short, factual summary (2-4 sentences) of what is being requested or reported, written in your own words\"\n}\n\nRules for priority: use \"urgent\" if the email mentions urgency, blocking issues, or critical bugs. Use \"low\" if the request seems minor or nice-to-have. Otherwise use \"medium\".\n\nRules for subtasks: extract any explicitly mentioned steps, items, or sub-tasks from the email as short strings. If none are mentioned, use an empty array.\n\nRules for description: summarize the email in your own words, focusing only on the relevant facts (what is broken, what is requested, important context). Keep it concise — do not copy large chunks of the original email text.\n\nImportant: Write the title, description, and subtasks in the same language the email itself is written in. Do not translate to English.\n\nEmail subject: {{ $('Prepare Email').first().json.subject }}\nEmail sender: {{ $('Prepare Email').first().json.email }}\nEmail body:\n{{ $('Prepare Email').first().json.body }}\n",
+        "text": "=You are an assistant that analyzes incoming feature request or bug report emails for a Kanban board tool called \"Join\".\n\nAnalyze the following email and extract the following information. Respond with ONLY a valid JSON object (no markdown, no explanation), in this exact format:\n\n{\n  \"category\": \"Technical Task\" or \"User Story\",\n  \"title\": \"a short, concise ticket title\",\n  \"priority\": \"urgent\" or \"medium\" or \"low\",\n  \"deadline\": \"YYYY-MM-DD\" or null if no deadline is mentioned,\n  \"subtasks\": [\"short subtask 1\", \"short subtask 2\"] or [] if none are mentioned,\n  \"description\": \"a short, factual summary (2-4 sentences) of what is being requested or reported, written in your own words\"\n}\n\nRules for priority: use \"urgent\" if the email mentions urgency, blocking issues, or critical bugs. Use \"low\" if the request seems minor or nice-to-have. Otherwise use \"medium\".\n\nRules for subtasks: extract any explicitly mentioned steps, items, or sub-tasks from the email as short strings. If none are mentioned, use an empty array.\n\nRules for description: summarize the email in your own words, focusing only on the relevant facts (what is broken, what is requested, important context). Keep it concise — do not copy large chunks of the original email text.\n\nImportant: Write the title, description, and subtasks in the same language the email itself is written in. Do not translate to English.\n\nEmail subject: {{ $('Gmail Trigger').first().json.subject || $('Gmail Trigger').first().json.Subject || '' }}\nEmail sender: {{ String(($('Gmail Trigger').first().json.from?.text || $('Gmail Trigger').first().json.From || $('Gmail Trigger').first().json.from?.value?.[0]?.address || $('Gmail Trigger').first().json.from || '')).replace(/^.*<([^<>]+)>\\s*$/, '$1').trim() }}\nEmail body:\n{{ $('Gmail Trigger').first().json.text || $('Gmail Trigger').first().json.textPlain || $('Gmail Trigger').first().json.snippet || '' }}\n",
         "batching": {}
       },
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        2000,
-        624
+        320,
+        512
       ],
-      "id": "092de1b2-dae1-48c0-8b1c-d0988d666702",
+      "id": "3ffb2eea-cc32-42cf-9f46-4026b1736e6a",
       "name": "Basic LLM Chain",
       "retryOnFail": true,
       "waitBetweenTries": 5000,
-      "onError": "continueErrorOutput"
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -26,10 +26,10 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1.1,
       "position": [
-        2080,
-        848
+        320,
+        752
       ],
-      "id": "c1629e82-54a8-432b-8daf-b75858b745f6",
+      "id": "3c034bf5-d466-49e0-b7a1-c54bc3e3b149",
       "name": "Google Gemini Chat Model",
       "credentials": {
         "googlePalmApi": {
@@ -41,45 +41,65 @@
     {
       "parameters": {
         "method": "PUT",
-        "url": "=https://join-aj-default-rtdb.europe-west1.firebasedatabase.app/boardTickets/{{ $('Prepare Email').first().json.ticketId }}.json?auth={{ $json.idToken }}",
+        "url": "=https://join-aj-default-rtdb.europe-west1.firebasedatabase.app/boardTickets/{{ 'gmail-' + $('Gmail Trigger').first().json.id }}.json?auth={{ $('Firebase Sign In (Counter)').first().json.idToken }}",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({\n  title: $('Parse AI Response into Task Fields').first().json.title,\n  description: $('Parse AI Response into Task Fields').first().json.description + '\\n\\nDieses Ticket wurde KI-generiert.',\n  dueDate: $('Parse AI Response into Task Fields').first().json.deadline || '',\n  priority: $('Parse AI Response into Task Fields').first().json.priority,\n  category: $('Parse AI Response into Task Fields').first().json.category,\n  categoryLabelColor: $('Parse AI Response into Task Fields').first().json.category === 'User Story' ? '#0038FF' : '#1FD7C1',\n  assignedTo: null,\n  subtasks: $('Parse AI Response into Task Fields').first().json.subtasks,\n  status: 'triage',\n  lastNotifiedStatus: 'triage',\n  creatorType: 'external',\n  creator: $('Prepare Email').first().json.email,\n  creatorName: $('Prepare Email').first().json.source === 'webhook'\n    ? $('Validate Stakeholder Request').first().json.name\n    : String($('Prepare Email').first().json.sender || '')\n        .replace(/\\s*<[^>]*>\\s*$/, '')\n        .trim()\n        .replace(/^\"|\"$/g, '')\n        || $('Prepare Email').first().json.email,\n  creatorEmail: $('Prepare Email').first().json.source === 'webhook'\n    ? $('Validate Stakeholder Request').first().json.email\n    : $('Prepare Email').first().json.email,\n  isAiGenerated: true\n}) }}",
+        "jsonBody": "={{ JSON.stringify($json) }}",
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        2800,
-        368
+        1024,
+        496
       ],
-      "id": "b744e038-492f-4db8-b7f6-2d326c630144",
+      "id": "8cb97473-ebdc-446c-998c-80ed819b6cf2",
       "name": "Create Ticket in Firebase",
       "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpCustomAuth",
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "maxResults": 1,
+        "filters": {
+          "q": "in:inbox subject:\"Join-Ticket\" -subject:\"Ticket status changed\" -subject:\"Update on your request\" -subject:\"Join Issue Collector\" -label:Erledigt -label:Bearbeiten"
+        },
         "options": {}
       },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.5,
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
       "position": [
-        2576,
-        464
+        -640,
+        496
       ],
-      "id": "6619a2c1-6550-43f2-86ea-364ae20d545e",
-      "name": "Sign In Anonymously",
+      "id": "fb74ed5b-189d-4fef-94f5-b39f47c8e9b1",
+      "name": "Gmail Trigger",
       "credentials": {
-        "httpCustomAuth": {
-          "id": "a2bvkgkdHNBoqI8A",
-          "name": "Firebase Service Auth"
+        "gmailOAuth2": {
+          "id": "GC4y7oTaqnPIDb9X",
+          "name": "Gmail account"
         }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "/**\n * Resolves the external sender of the Gmail request.\n * @param {Object} mail - Gmail message.\n * @returns {Object} Sender details for the Join board.\n */\nfunction getCreator(mail) {\n  const sender = String(mail.from?.text || mail.From || mail.from?.value?.[0]?.address || mail.from || '');\n  const email = sender.replace(/^.*<([^<>]+)>\\s*$/, '$1').trim();\n  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error('Invalid sender');\n  const name = sender.replace(/\\s*<[^>]*>\\s*$/, '').trim().replace(/^\"|\"$/g, '');\n  return { creator: email, creatorName: name || email, creatorEmail: email };\n}\n\n/**\n * Maps the parsed ticket to the existing Join board fields.\n * @param {Object} task - Parsed AI response.\n * @param {Object} creator - Sender details.\n * @returns {Object} Ticket data.\n */\nfunction prepareTicket(task, creator) {\n  return {\n    title: task.title,\n    description: task.description + '\\n\\nDieses Ticket wurde KI-generiert.',\n    dueDate: task.deadline || '', priority: task.priority,\n    category: task.category,\n    categoryLabelColor: task.category === 'User Story' ? '#0038FF' : '#1FD7C1',\n    assignedTo: null, subtasks: task.subtasks,\n    status: 'triage', lastNotifiedStatus: 'triage',\n    creatorType: 'external', ...creator, isAiGenerated: true\n  };\n}\n\nconst creator = getCreator($('Gmail Trigger').first().json);\nreturn [{ json: prepareTicket($input.first().json, creator) }];"
       },
-      "onError": "continueErrorOutput"
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        496
+      ],
+      "id": "3e826fb8-ef5f-4b10-b69b-a7f043932609",
+      "name": "Prepare Ticket"
     },
     {
       "parameters": {
@@ -92,11 +112,11 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        880,
-        528
+        -416,
+        496
       ],
-      "id": "277eeb3e-ed68-4f61-84a1-65e41ceca3b4",
-      "name": "Sign In Anonymously (Counter)",
+      "id": "879f9f7b-c6ad-4ddc-bdde-26e59133deda",
+      "name": "Firebase Sign In (Counter)",
       "credentials": {
         "httpCustomAuth": {
           "id": "a2bvkgkdHNBoqI8A",
@@ -106,7 +126,7 @@
     },
     {
       "parameters": {
-        "url": "=https://join-aj-default-rtdb.europe-west1.firebasedatabase.app/issueCollectorUsage/{{ $('Prepare Email').first().json.day }}/{{ encodeURIComponent($('Prepare Email').first().json.counterKey) }}.json?auth={{ $json.idToken }}",
+        "url": "=https://join-aj-default-rtdb.europe-west1.firebasedatabase.app/issueCollectorUsage/{{ $now.setZone(\"Europe/Berlin\").toFormat(\"yyyy-MM-dd\") }}/{{ encodeURIComponent(('gmail-' + encodeURIComponent(String(($('Gmail Trigger').first().json.from?.text || $('Gmail Trigger').first().json.From || $('Gmail Trigger').first().json.from?.value?.[0]?.address || $('Gmail Trigger').first().json.from || '')).replace(/^.*<([^<>]+)>\\s*$/, '$1').trim().toLowerCase()).replace(/\\./g, '%2E'))) }}.json?auth={{ $json.idToken }}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -127,10 +147,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        1104,
-        528
+        -176,
+        496
       ],
-      "id": "fa8c408a-b83e-462e-8c67-ed9f00a7cdbd",
+      "id": "10aebf06-e5d9-486e-8a6b-9edd92d01023",
       "name": "Get Today's Counter"
     },
     {
@@ -160,16 +180,16 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        1328,
-        528
+        48,
+        496
       ],
-      "id": "05f8118b-36b4-455d-9a58-6963f242cfac",
+      "id": "4f0e25dd-25e4-4d37-8a5f-9ff649096c33",
       "name": "Is Limit Reached?"
     },
     {
       "parameters": {
         "method": "PUT",
-        "url": "=https://join-aj-default-rtdb.europe-west1.firebasedatabase.app/issueCollectorUsage/{{ $('Prepare Email').first().json.day }}/{{ encodeURIComponent($('Prepare Email').first().json.counterKey) }}.json?auth={{ $('Sign In Anonymously (Counter)').first().json.idToken }}",
+        "url": "=https://join-aj-default-rtdb.europe-west1.firebasedatabase.app/issueCollectorUsage/{{ $now.setZone(\"Europe/Berlin\").toFormat(\"yyyy-MM-dd\") }}/{{ encodeURIComponent(('gmail-' + encodeURIComponent(String(($('Gmail Trigger').first().json.from?.text || $('Gmail Trigger').first().json.From || $('Gmail Trigger').first().json.from?.value?.[0]?.address || $('Gmail Trigger').first().json.from || '')).replace(/^.*<([^<>]+)>\\s*$/, '$1').trim().toLowerCase()).replace(/\\./g, '%2E'))) }}.json?auth={{ $('Firebase Sign In (Counter)').first().json.idToken }}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -185,8 +205,7 @@
         "options": {
           "response": {
             "response": {
-              "fullResponse": true,
-              "neverError": true
+              "fullResponse": true
             }
           }
         }
@@ -194,29 +213,31 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        1552,
-        816
+        80,
+        736
       ],
-      "id": "46d02274-0c10-47ac-9d03-ea3ce7a3f752",
+      "id": "c204228a-ea39-478a-9cd7-37ee51d36969",
       "name": "Increment Today’s Counter"
     },
     {
       "parameters": {
-        "operation": "addLabels",
-        "messageId": "={{ $('Normalize Gmail').first().json.messageId }}",
-        "labelIds": [
-          "Label_3882079091182029977"
-        ]
+        "method": "POST",
+        "url": "=https://gmail.googleapis.com/gmail/v1/users/me/messages/{{ $('Gmail Trigger').first().json.id }}/modify",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"addLabelIds\": [\"Label_3882079091182029977\"], \"removeLabelIds\": [\"INBOX\"]}",
+        "options": {}
       },
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.2,
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.6,
       "position": [
-        3696,
-        528
+        320,
+        320
       ],
-      "id": "173c4e9e-f40f-455b-829c-af28912d2f20",
-      "name": "Label Gmail Zu bearbeiten (Limit)",
-      "webhookId": "199e903f-76cd-447c-9c1b-b9b8d3558389",
+      "id": "7e695477-1188-45e2-b2c0-73d19e1dd7f0",
+      "name": "MoveEmail to edit",
       "credentials": {
         "gmailOAuth2": {
           "id": "GC4y7oTaqnPIDb9X",
@@ -226,21 +247,23 @@
     },
     {
       "parameters": {
-        "operation": "addLabels",
-        "messageId": "={{ $('Normalize Gmail').first().json.messageId }}",
-        "labelIds": [
-          "Label_7007250985264050230"
-        ]
+        "method": "POST",
+        "url": "=https://gmail.googleapis.com/gmail/v1/users/me/messages/{{ $('Gmail Trigger').first().json.id }}/modify",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"addLabelIds\": [\"Label_7007250985264050230\"], \"removeLabelIds\": [\"INBOX\"]}",
+        "options": {}
       },
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.2,
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.6,
       "position": [
-        3472,
-        352
+        1232,
+        384
       ],
-      "id": "5d44ac1c-8a95-41bf-ae31-82e45d35be2f",
-      "name": "Label Gmail Erledigt",
-      "webhookId": "412de228-4036-40fc-8a6d-35239f4cd2d8",
+      "id": "2134bcbe-f93b-43d1-b3e5-049ee263ee63",
+      "name": "MoveEmail done",
       "credentials": {
         "gmailOAuth2": {
           "id": "GC4y7oTaqnPIDb9X",
@@ -250,21 +273,23 @@
     },
     {
       "parameters": {
-        "operation": "addLabels",
-        "messageId": "={{ $('Normalize Gmail').first().json.messageId }}",
-        "labelIds": [
-          "Label_3882079091182029977"
-        ]
+        "method": "POST",
+        "url": "=https://gmail.googleapis.com/gmail/v1/users/me/messages/{{ $('Gmail Trigger').first().json.id }}/modify",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"addLabelIds\": [\"Label_3882079091182029977\"], \"removeLabelIds\": [\"INBOX\"]}",
+        "options": {}
       },
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.2,
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.6,
       "position": [
-        3472,
-        1152
+        1200,
+        656
       ],
-      "id": "b30a4a07-9433-4ce4-a374-9d7355596d18",
-      "name": "Label Gmail Zu bearbeiten (Error)",
-      "webhookId": "b246afa6-cc54-41c9-b540-52cdb0a7e03f",
+      "id": "489cafe2-f4dc-4667-9365-c0ff31528e1d",
+      "name": "MoveEmail to edit (Error)",
       "credentials": {
         "gmailOAuth2": {
           "id": "GC4y7oTaqnPIDb9X",
@@ -274,21 +299,21 @@
     },
     {
       "parameters": {
-        "sendTo": "={{ $('Prepare Email').first().json.email }}",
-        "subject": "Join Issue Collector – Manual review needed",
+        "sendTo": "={{ String(($('Gmail Trigger').first().json.from?.text || $('Gmail Trigger').first().json.From || $('Gmail Trigger').first().json.from?.value?.[0]?.address || $('Gmail Trigger').first().json.from || '')).replace(/^.*<([^<>]+)>\\s*$/, '$1').trim() }}",
+        "subject": "We received your request – our team will follow up",
         "emailType": "text",
-        "message": "Hello, your request was received, but automatic processing failed. Our team will review it manually. Best regards, Join Team",
+        "message": "Danke für deine Nachricht. Es gab ein technisches Problem bei der automatischen Verarbeitung – unser Team hat deine E-Mail erhalten und meldet sich zeitnah persönlich.",
         "options": {}
       },
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        3248,
-        1152
+        1440,
+        656
       ],
-      "id": "b08979f1-bb65-4ac5-9243-e5db38ebf862",
+      "id": "fa615370-9ddf-49c7-8f40-19454a9de567",
       "name": "Send Error Email",
-      "webhookId": "76bae5e6-ee98-46df-b76e-aa9664350e74",
+      "webhookId": "ca9d56a5-47bd-4a84-a543-d1bc94e86a82",
       "credentials": {
         "gmailOAuth2": {
           "id": "GC4y7oTaqnPIDb9X",
@@ -298,21 +323,21 @@
     },
     {
       "parameters": {
-        "sendTo": "={{ $('Prepare Email').first().json.email }}",
-        "subject": "Join Issue Collector – Ticket created",
+        "sendTo": "={{ String(($('Gmail Trigger').first().json.from?.text || $('Gmail Trigger').first().json.From || $('Gmail Trigger').first().json.from?.value?.[0]?.address || $('Gmail Trigger').first().json.from || '')).replace(/^.*<([^<>]+)>\\s*$/, '$1').trim() }}",
+        "subject": "Your request has been received",
         "emailType": "text",
-        "message": "=Hello, your ticket was created in Triage. Title: {{ $('Parse AI Response into Task Fields').first().json.title }}. Best regards, Join Team",
+        "message": "Thanks for your request! Our AI has automatically created a ticket for your feature request or bug report. Our team will review it shortly.\n\nBest,\nThe Join Team",
         "options": {}
       },
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        3248,
-        352
+        1408,
+        384
       ],
-      "id": "f7f4fc5f-1ea5-4dd7-b8f7-b5759fcc6ed2",
+      "id": "17858b97-df1a-4b70-a930-45664d1606c0",
       "name": "Send Confirmation Email",
-      "webhookId": "ce390b55-b29c-4fce-8418-d224758dfd9b",
+      "webhookId": "3eafaad2-f6ba-41fa-96b0-fb0cb9ae31f1",
       "credentials": {
         "gmailOAuth2": {
           "id": "GC4y7oTaqnPIDb9X",
@@ -322,164 +347,35 @@
     },
     {
       "parameters": {
-        "jsCode": "/**\n * Parses the AI's JSON-string response (from the Basic LLM Chain node) into a real object\n * so downstream nodes can access category/title/priority/deadline as fields instead of raw text.\n * Also converts the AI's plain subtask title strings into the {id, title, completed} shape\n * the Join frontend expects (see js/addTask.js's getSubtasks()).\n */\nfunction generateSubtaskId() {\n  return \"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx\".replace(/[xy]/g, (c) => {\n    const r = (Math.random() * 16) | 0;\n    const v = c === \"x\" ? r : (r & 0x3) | 0x8;\n    return v.toString(16);\n  });\n}\n\nconst raw=$input.first().json.text;\nconst parsed=JSON.parse(raw.replace(/^```(?:json)?\\s*|\\s*```$/g,'').trim());\n\nparsed.subtasks = (parsed.subtasks || []).map((title) => ({\n  id: \"subtask-\" + generateSubtaskId(),\n  title,\n  completed: false,\n}));\n\nreturn [{ json: parsed }];\n"
+        "jsCode": "/**\n * Parses the AI's JSON-string response (from the Basic LLM Chain node) into a real object\n * so downstream nodes can access category/title/priority/deadline as fields instead of raw text.\n * Also converts the AI's plain subtask title strings into the {id, title, completed} shape\n * the Join frontend expects (see js/addTask.js's getSubtasks()).\n */\nfunction generateSubtaskId() {\n  return \"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx\".replace(/[xy]/g, (c) => {\n    const r = (Math.random() * 16) | 0;\n    const v = c === \"x\" ? r : (r & 0x3) | 0x8;\n    return v.toString(16);\n  });\n}\n\nconst raw = $input.first().json.text;\nif (typeof raw !== 'string' || !raw.trim()) throw new Error('Empty AI response');\nconst parsed = JSON.parse(raw.trim().replace(/^```(?:json)?\\s*|\\s*```$/g,'').trim());\n\nparsed.subtasks = (parsed.subtasks || []).map((title) => ({\n  id: \"subtask-\" + generateSubtaskId(),\n  title,\n  completed: false,\n}));\n\nreturn [{ json: parsed }];\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2352,
-        544
+        624,
+        512
       ],
-      "id": "2a0daaa3-9f43-411e-bb63-e2de54b947d5",
+      "id": "542b2a91-437b-455e-b520-9b17065f2626",
       "name": "Parse AI Response into Task Fields",
       "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "sendTo": "={{ $('Prepare Email').first().json.email }}",
-        "subject": "Join Issue Collector – Daily limit reached",
+        "sendTo": "={{ String(($('Gmail Trigger').first().json.from?.text || $('Gmail Trigger').first().json.From || $('Gmail Trigger').first().json.from?.value?.[0]?.address || $('Gmail Trigger').first().json.from || '')).replace(/^.*<([^<>]+)>\\s*$/, '$1').trim() }}",
+        "subject": "Daily limit reached – your request will be reviewed manually",
         "emailType": "text",
-        "message": "Hello, the daily limit of 10 tickets has been reached. No ticket was created. Please try again tomorrow. Best regards, Join Team",
+        "message": "Hi,\nThanks for your message. Unfortunately, we've reached today's limit of 10 AI-processed requests. Your email has been received and will be reviewed manually by our team shortly.\n\nBest,\nThe Join Team",
         "options": {}
       },
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        3472,
-        -32
+        544,
+        320
       ],
-      "id": "e2d1c7db-f495-4106-b6cc-630d0935ae2b",
-      "name": "Send Limit Email",
-      "webhookId": "596289c6-d482-4839-9527-81d26806e4bd",
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "GC4y7oTaqnPIDb9X",
-          "name": "Gmail account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "pollTimes": {
-          "item": [
-            {
-              "mode": "everyMinute"
-            }
-          ]
-        },
-        "simple": false,
-        "maxResults": 1,
-        "filters": {
-          "q": "in:inbox subject:\"Join-Ticket\" -subject:\"Ticket status changed\" -subject:\"Update on your request\" -subject:\"Join Issue Collector\" -label:Erledigt -label:Bearbeiten"
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.gmailTrigger",
-      "typeVersion": 1.4,
-      "position": [
-        -16,
-        720
-      ],
-      "id": "dce76dee-b0f6-4652-be89-aad803c098c2",
-      "name": "Gmail Trigger",
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "GC4y7oTaqnPIDb9X",
-          "name": "Gmail account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "jsCode": "/** Normalizes full Gmail messages for ticket processing. */\nfunction normalizeEmail(e) {\n  return {\n    messageId: e.id || \"\",\n    sender: e.from?.text || e.From || \"\",\n    subject: e.subject || e.Subject || \"\",\n    body: e.text || e.textPlain || e.snippet || \"\"\n  };\n}\n\nreturn $input.all().map(({ json }) => ({\n  json: normalizeEmail(json)\n}));"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        208,
-        720
-      ],
-      "id": "512e150d-ec19-49f5-907a-cc82393296fd",
-      "name": "Normalize Gmail"
-    },
-    {
-      "parameters": {
-        "jsCode": "/**\n * Creates an individual counter key for each request source.\n * @param {Object} data - Normalized request data.\n * @param {string} email - Sender email address.\n * @returns {string} Individual counter key.\n */\nfunction getCounterKey(data, email) {\n  if (data.source === \"webhook\") {\n    if (!data.userId) throw new Error(\"Missing browser ID\");\n    return data.userId;\n  }\n  const key = encodeURIComponent(email.toLowerCase()).replace(/\\./g, \"%2E\");\n  return `gmail-${key}`;\n}\n\n/**\n * Prepares Gmail and webhook requests for shared processing.\n * @param {Object} data - Normalized request data.\n * @returns {Object} Prepared request.\n */\nfunction prepareRequest(data) {\n  const source = data.source || \"gmail\";\n  const email = (data.email ||\n    (data.sender.match(/<([^>]+)>/)?.[1] || data.sender)).trim();\n\n  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))\n    throw new Error(\"Invalid sender\");\n\n  const day = $now.setZone(\"Europe/Berlin\").toFormat(\"yyyy-MM-dd\");\n  const ticketId = `${source}-${data.messageId}`;\n  const counterKey = getCounterKey(data, email);\n  return { ...data, source, email, day, ticketId, counterKey };\n}\n\nreturn [{ json: prepareRequest($input.first().json) }];"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        656,
-        528
-      ],
-      "id": "4ff02990-2dc0-4360-9338-a80191fd4f46",
-      "name": "Prepare Email"
-    },
-    {
-      "parameters": {
-        "operation": "removeLabels",
-        "messageId": "={{ $('Normalize Gmail').first().json.messageId }}",
-        "labelIds": [
-          "INBOX"
-        ]
-      },
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.2,
-      "position": [
-        3696,
-        816
-      ],
-      "id": "0a2f6bc7-6cec-4aa7-970f-0c16a5946bef",
-      "name": "Remove Inbox After Success",
-      "webhookId": "802165c9-b987-4551-a9a1-b8e8cb679ff7",
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "GC4y7oTaqnPIDb9X",
-          "name": "Gmail account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "operation": "removeLabels",
-        "messageId": "={{ $('Normalize Gmail').first().json.messageId }}",
-        "labelIds": [
-          "INBOX"
-        ]
-      },
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.2,
-      "position": [
-        3920,
-        528
-      ],
-      "id": "2d5d8535-a191-4287-8281-e527e193f1c9",
-      "name": "Remove Inbox After Limit",
-      "webhookId": "32a2e202-0b0d-4f31-8f4f-83ddd74768d8",
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "GC4y7oTaqnPIDb9X",
-          "name": "Gmail account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "operation": "removeLabels",
-        "messageId": "={{ $('Normalize Gmail').first().json.messageId }}",
-        "labelIds": [
-          "INBOX"
-        ]
-      },
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.2,
-      "position": [
-        3696,
-        1152
-      ],
-      "id": "f367a62b-0e5f-4b97-a853-0e025f500690",
-      "name": "Remove Inbox After Error",
-      "webhookId": "fdd615a1-be91-4fb5-b369-8200ec6015a4",
+      "id": "8e8a7e67-e377-4143-8b0b-72b31ad84095",
+      "name": "Send Limit Reached Email",
+      "webhookId": "1435650c-1176-4bfe-9d57-d3b6ae10e548",
       "credentials": {
         "gmailOAuth2": {
           "id": "GC4y7oTaqnPIDb9X",
@@ -500,11 +396,80 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.3,
       "position": [
-        -240,
-        1376
+        -640,
+        960
       ],
-      "id": "0dec1099-2ea5-4795-980b-18d9eb28bd44",
-      "name": "Status Poll (Every Minute)"
+      "id": "d5469148-2442-4fac-82fa-fcc6134bcbe9",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "=https://join-aj-default-rtdb.europe-west1.firebasedatabase.app/boardTickets.json?auth={{ $('Status Firebase Sign In').first().json.idToken }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -192,
+        960
+      ],
+      "id": "2d51c50e-61de-4d1e-a29a-d1d9fd53598e",
+      "name": "Get All Tasks"
+    },
+    {
+      "parameters": {
+        "jsCode": "/** Filters tickets with a changed status and a valid recipient. */\nconst tasks = $input.first().json || {};\n\nreturn Object.entries(tasks)\n  .filter(([id, t]) =>\n    t &&\n    ['internal', 'external'].includes(t.creatorType) &&\n    /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(t.creatorEmail || '') &&\n    t.status &&\n    t.lastNotifiedStatus &&\n    t.status !== t.lastNotifiedStatus\n  )\n  .map(([id, t]) => ({ json: { ...t, taskKey: id } }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        32,
+        960
+      ],
+      "id": "44073ccc-d5da-4ad2-a64f-fa5be1c3392f",
+      "name": "Filter Status Changes"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.creatorEmail }}",
+        "subject": "=Update on your request: {{ $json.title }}",
+        "emailType": "text",
+        "message": "=Hi,\n\nThe status of your ticket \"{{ $json.title }}\" has been updated to: {{ $json.status }}.\n\nBest,\nThe Join Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        256,
+        960
+      ],
+      "id": "9e54da7a-6a14-4b87-9af0-33267828360b",
+      "name": "Send Status Update",
+      "webhookId": "51f03080-996f-4582-9436-adf6472c8773",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GC4y7oTaqnPIDb9X",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://join-aj-default-rtdb.europe-west1.firebasedatabase.app/boardTickets/{{ $('Filter Status Changes').item.json.taskKey }}.json?auth={{ $('Status Firebase Sign In').first().json.idToken }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({lastNotifiedStatus:$('Filter Status Changes').item.json.status}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        960
+      ],
+      "id": "4ab62625-a369-4df7-8d96-24ae6ee6f62a",
+      "name": "Update Notified Status"
     },
     {
       "parameters": {
@@ -517,10 +482,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        -16,
-        1376
+        -416,
+        960
       ],
-      "id": "9919bc27-678f-493f-8dfb-2f3d59cef5f8",
+      "id": "72928a83-2dac-4b5a-97ed-4113e2ca82d2",
       "name": "Status Firebase Sign In",
       "credentials": {
         "httpCustomAuth": {
@@ -528,552 +493,55 @@
           "name": "Firebase Service Auth"
         }
       }
-    },
-    {
-      "parameters": {
-        "url": "=https://join-aj-default-rtdb.europe-west1.firebasedatabase.app/boardTickets.json?auth={{ $('Status Firebase Sign In').first().json.idToken }}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.5,
-      "position": [
-        208,
-        1376
-      ],
-      "id": "28479900-566c-4705-9f82-1778fd13064c",
-      "name": "Status Get All Tasks"
-    },
-    {
-      "parameters": {
-        "jsCode": "/** Filters tickets with a changed status and a valid recipient. */\nconst tasks = $input.first().json || {};\n\nreturn Object.entries(tasks)\n  .filter(([id, t]) =>\n    t &&\n    ['internal', 'external'].includes(t.creatorType) &&\n    /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(t.creatorEmail || '') &&\n    t.status &&\n    t.lastNotifiedStatus &&\n    t.status !== t.lastNotifiedStatus\n  )\n  .map(([id, t]) => ({ json: { ...t, taskKey: id } }));"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        432,
-        1376
-      ],
-      "id": "e02ae049-2817-49ea-8081-b32b23926afc",
-      "name": "Status Filter Changes"
-    },
-    {
-      "parameters": {
-        "sendTo": "={{ $json.creatorEmail }}",
-        "subject": "=Update on your request: {{ $json.title }}",
-        "emailType": "text",
-        "message": "=Hello, the status of your ticket \"{{ $json.title }}\" changed to {{ $json.status }}. Best regards, Join Team",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.2,
-      "position": [
-        656,
-        1376
-      ],
-      "id": "a28a9013-8a96-4d89-910d-0dbca308ec8a",
-      "name": "Status Send Email",
-      "webhookId": "66744c6c-efb5-4745-9805-fd5884873465",
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "GC4y7oTaqnPIDb9X",
-          "name": "Gmail account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "method": "PATCH",
-        "url": "=https://join-aj-default-rtdb.europe-west1.firebasedatabase.app/boardTickets/{{ $('Status Filter Changes').item.json.taskKey }}.json?auth={{ $('Status Firebase Sign In').first().json.idToken }}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({lastNotifiedStatus:$('Status Filter Changes').item.json.status}) }}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.5,
-      "position": [
-        880,
-        1376
-      ],
-      "id": "e6a6311f-9b10-4835-8093-412671431aff",
-      "name": "Status Mark Notified"
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 3
-          },
-          "conditions": [
-            {
-              "id": "bfba41fb-b7ae-4ca5-a5cb-c559cfb573a1",
-              "leftValue": "={{ $json.statusCode }}",
-              "rightValue": 200,
-              "operator": {
-                "type": "number",
-                "operation": "equals"
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        1776,
-        816
-      ],
-      "id": "ebdeb4f2-8138-4836-92b8-8cffe95c469b",
-      "name": "Counter Reserved?"
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 3
-          },
-          "conditions": [
-            {
-              "id": "d0fe13ee-e6b6-4c3d-b72c-0e65b10418f7",
-              "leftValue": "={{ /^Join-Ticket(?:$|[\\s:–—-])/i.test($json.subject || \"\") }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        432,
-        720
-      ],
-      "id": "fa92b195-2c19-450c-b775-0ac1469e350b",
-      "name": "Is Valid Ticket Email?"
-    },
-    {
-      "parameters": {
-        "httpMethod": "POST",
-        "path": "join-request",
-        "responseMode": "responseNode",
-        "options": {
-          "allowedOrigins": "https://akram-aljassim.de"
-        }
-      },
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2.1,
-      "position": [
-        -240,
-        432
-      ],
-      "id": "041ac637-e407-4c2f-84f0-0c3df39ca4cd",
-      "name": "Stakeholder Webhook",
-      "webhookId": "966a2b2c-539a-45a2-89cb-97a3793abb09"
-    },
-    {
-      "parameters": {
-        "jsCode": "/**\n * Normalizes a submitted text field.\n * @param {unknown} value - Submitted value.\n * @returns {string} Normalized text.\n */\nfunction normalizeField(value) {\n  return typeof value === \"string\" ? value.trim() : \"\";\n}\n\n/**\n * Validates an email address.\n * @param {string} email - Submitted email.\n * @returns {boolean} Whether the email is valid.\n */\nfunction isValidEmail(email) {\n  return /^[a-z0-9_%+-]+(?:\\.[a-z0-9_%+-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}$/i.test(email);\n}\n\n/**\n * Validates the browser UUID.\n * @param {string} userId - Submitted browser ID.\n * @returns {boolean} Whether the ID is valid.\n */\nfunction isValidUserId(userId) {\n  return /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId);\n}\n\n/**\n * Validates required fields and length limits.\n * @param {Object} data - Normalized request.\n * @returns {boolean} Whether the request is valid.\n */\nfunction isValidRequest(data) {\n  return Boolean(\n    isValidUserId(data.userId) &&\n    data.name && data.name.length <= 80 &&\n    data.email.length <= 120 && isValidEmail(data.email) &&\n    data.subject && data.subject.length <= 140 &&\n    data.body && data.body.length <= 2500\n  );\n}\n\nconst input = $input.first().json.body || {};\n\nconst data = {\n  userId: normalizeField(input.userId).toLowerCase(),\n  name: normalizeField(input.name),\n  email: normalizeField(input.email).toLowerCase(),\n  subject: normalizeField(input.subject),\n  body: normalizeField(input.body)\n};\n\nconst origin = $input.first().json.headers?.origin;\nconst allowedOrigin = origin === \"https://akram-aljassim.de\";\n\nreturn [{\n  json: {\n    ...data,\n    valid: allowedOrigin && isValidRequest(data)\n  }\n}];"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        -16,
-        432
-      ],
-      "id": "035d8929-7726-42f0-a804-d65d6bae78d1",
-      "name": "Validate Stakeholder Request"
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 3
-          },
-          "conditions": [
-            {
-              "id": "918406e3-12b0-4916-aa4c-52d8793e1779",
-              "leftValue": "={{ $json.valid }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        208,
-        432
-      ],
-      "id": "58c28220-9bea-40f3-9732-8c454c59c559",
-      "name": "Is Valid Stakeholder Request?"
-    },
-    {
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "{\n  \"success\": false,\n  \"message\": \"Invalid request data.\"\n}",
-        "options": {
-          "responseCode": 400
-        }
-      },
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.5,
-      "position": [
-        432,
-        528
-      ],
-      "id": "f23f27f8-efd6-4150-ae2f-56cea14d36f8",
-      "name": "Invalid Request Response"
-    },
-    {
-      "parameters": {
-        "jsCode": "/**\n * Normalizes stakeholder requests for shared ticket processing.\n * @param {Object} data - Validated request data.\n * @returns {Object} Normalized request.\n */\nfunction normalizeRequest(data) {\n  return {\n    source: \"webhook\",\n    messageId: String($execution.id),\n    userId: data.userId,\n    sender: `${data.name} <${data.email}>`,\n    email: data.email,\n    subject: data.subject,\n    body: data.body\n  };\n}\n\nreturn [{ json: normalizeRequest($input.first().json) }];"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        432,
-        336
-      ],
-      "id": "d6d0fa5c-72f8-4cf5-b2d4-0a10517ae5d2",
-      "name": "Normalize Stakeholder Request"
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 3
-          },
-          "conditions": [
-            {
-              "id": "013c5c0b-2d20-4997-98a0-f1d2dd063775",
-              "leftValue": "={{ $('Prepare Email').first().json.source === 'webhook' }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        3024,
-        272
-      ],
-      "id": "0532d9c1-a697-460b-b242-df62b808a58f",
-      "name": "Is Webhook Success?"
-    },
-    {
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "{\n  \"success\": true,\n  \"message\": \"Ticket created successfully.\"\n}",
-        "options": {
-          "responseCode": 200
-        }
-      },
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.5,
-      "position": [
-        3472,
-        160
-      ],
-      "id": "e72c3dfc-37fb-4f97-9d23-e4b4d9e7fd22",
-      "name": "Request Success Response"
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 3
-          },
-          "conditions": [
-            {
-              "id": "7a88edef-1bb6-4246-8dc8-b50779a7dab5",
-              "leftValue": "={{ $('Prepare Email').first().json.source === 'webhook' }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        3248,
-        -128
-      ],
-      "id": "6589646c-7f19-4571-9066-8463c646aa68",
-      "name": "Is Webhook Limit?"
-    },
-    {
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "{\n  \"success\": true,\n  \"manualReview\": true,\n  \"message\": \"Daily limit reached. Your request has been forwarded for manual review.\"\n}",
-        "options": {
-          "responseCode": 202
-        }
-      },
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.5,
-      "position": [
-        3920,
-        -272
-      ],
-      "id": "783b5406-8b99-4c7f-a4ab-39ec59c109f6",
-      "name": "Request Limit Response"
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 3
-          },
-          "conditions": [
-            {
-              "id": "6a63e68f-e7c8-4bf5-b256-5d0463da9df6",
-              "leftValue": "={{ $('Prepare Email').first().json.source === 'webhook' }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        3024,
-        800
-      ],
-      "id": "95890ec9-704c-494b-8010-3ce25bb0ea17",
-      "name": "Is Webhook Error?"
-    },
-    {
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "{\n  \"success\": false,\n  \"message\": \"Request processing failed. Please try again later.\"\n}",
-        "options": {
-          "responseCode": 500
-        }
-      },
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.5,
-      "position": [
-        3888,
-        224
-      ],
-      "id": "d9360f75-4f83-4c3d-a946-3a66d3063d9e",
-      "name": "Request Error Response"
-    },
-    {
-      "parameters": {
-        "sendTo": "={{ $('Prepare Email').first().json.email }}",
-        "subject": "Join Issue Collector – Ticket created",
-        "emailType": "text",
-        "message": "=Hello, your ticket was created in Triage. Title: {{ $('Parse AI Response into Task Fields').first().json.title }}. Best regards, Join Team",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.2,
-      "position": [
-        3248,
-        160
-      ],
-      "id": "44058629-aa8f-4c3e-8f06-20f6707892d3",
-      "name": "Send Webhook Confirmation Email",
-      "webhookId": "7735ecdd-58fc-4efc-9557-f87ed3c97d47",
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "GC4y7oTaqnPIDb9X",
-          "name": "Gmail account"
-        }
-      },
-      "onError": "continueRegularOutput"
-    },
-    {
-      "parameters": {
-        "sendTo": "={{ $('Prepare Email').first().json.email }}",
-        "subject": "Join Issue Collector – Daily limit reached",
-        "emailType": "text",
-        "message": "Hello,  Your daily limit of 10 AI-generated tickets has been reached.  Your request has been successfully forwarded to our team for manual review. No AI-generated ticket has been created.  You do not need to submit your request again.  Thank you for your understanding.  Best regards, Join Team",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.2,
-      "position": [
-        3696,
-        -272
-      ],
-      "id": "0c7d46a8-a104-467f-a6a7-5bd99846a425",
-      "name": "Send Webhook Limit Email",
-      "webhookId": "06b9fa90-6505-4740-a189-c269c68c8790",
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "GC4y7oTaqnPIDb9X",
-          "name": "Gmail account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "sendTo": "={{ $('Prepare Email').first().json.email }}",
-        "subject": "Join Issue Collector – Manual review needed",
-        "emailType": "text",
-        "message": "Hello, your request was received, but automatic processing failed. Our team will review it manually. Best regards, Join Team",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.2,
-      "position": [
-        3472,
-        544
-      ],
-      "id": "28df62b9-dbc5-4cae-a601-9acee9902599",
-      "name": "Send Webhook Error Email",
-      "webhookId": "cc3ee108-1ace-4aa6-ba48-fc28f405b586",
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "GC4y7oTaqnPIDb9X",
-          "name": "Gmail account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "sendTo": "a.aljassim.dev@gmail.com",
-        "subject": "[Manual Review] Failed Website Request",
-        "emailType": "text",
-        "message": "={{ \n'Sender: ' + $('Prepare Email').first().json.sender +\n'\\nEmail: ' + $('Prepare Email').first().json.email +\n'\\nSubject: ' + $('Prepare Email').first().json.subject +\n'\\n\\nDescription:\\n' + $('Prepare Email').first().json.body\n}}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.2,
-      "position": [
-        3248,
-        624
-      ],
-      "id": "2f2321a0-e036-43a9-8b10-6360ebf5eacc",
-      "name": "Forward Failed Webhook Request",
-      "webhookId": "f450eb7f-c946-4842-b6f4-c1f167184117",
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "GC4y7oTaqnPIDb9X",
-          "name": "Gmail account"
-        }
-      },
-      "onError": "continueErrorOutput"
-    },
-    {
-      "parameters": {
-        "sendTo": "a.aljassim.dev@gmail.com",
-        "subject": "[Manual Review] Daily Limit Reached",
-        "emailType": "text",
-        "message": "={{\n'Daily request limit reached. Manual review required.' +\n'\\n\\nSender: ' + $('Prepare Email').first().json.sender +\n'\\nEmail: ' + $('Prepare Email').first().json.email +\n'\\nSubject: ' + $('Prepare Email').first().json.subject +\n'\\n\\nDescription:\\n' + $('Prepare Email').first().json.body\n}}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.2,
-      "position": [
-        3472,
-        -224
-      ],
-      "id": "fde2352b-d055-415d-800f-1437316b0c27",
-      "name": "Forward Limit Webhook Request",
-      "webhookId": "36b19424-9287-46f1-8d39-d221fd531f3b",
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "GC4y7oTaqnPIDb9X",
-          "name": "Gmail account"
-        }
-      },
-      "onError": "continueErrorOutput"
     }
   ],
   "pinData": {},
   "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Response into Task Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Gmail Trigger": {
       "main": [
         [
           {
-            "node": "Normalize Gmail",
+            "node": "Firebase Sign In (Counter)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Normalize Gmail": {
+    "Prepare Ticket": {
       "main": [
         [
           {
-            "node": "Is Valid Ticket Email?",
+            "node": "Create Ticket in Firebase",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Prepare Email": {
-      "main": [
-        [
-          {
-            "node": "Sign In Anonymously (Counter)",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Sign In Anonymously (Counter)": {
+    "Firebase Sign In (Counter)": {
       "main": [
         [
           {
@@ -1099,7 +567,7 @@
       "main": [
         [
           {
-            "node": "Is Webhook Limit?",
+            "node": "MoveEmail to edit",
             "type": "main",
             "index": 0
           }
@@ -1113,87 +581,11 @@
         ]
       ]
     },
-    "Send Limit Email": {
+    "Increment Today’s Counter": {
       "main": [
-        [
-          {
-            "node": "Label Gmail Zu bearbeiten (Limit)",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Label Gmail Zu bearbeiten (Limit)": {
-      "main": [
-        [
-          {
-            "node": "Remove Inbox After Limit",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Basic LLM Chain": {
-      "main": [
-        [
-          {
-            "node": "Parse AI Response into Task Fields",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Is Webhook Error?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Google Gemini Chat Model": {
-      "ai_languageModel": [
         [
           {
             "node": "Basic LLM Chain",
-            "type": "ai_languageModel",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Parse AI Response into Task Fields": {
-      "main": [
-        [
-          {
-            "node": "Sign In Anonymously",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Is Webhook Error?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Sign In Anonymously": {
-      "main": [
-        [
-          {
-            "node": "Create Ticket in Firebase",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Is Webhook Error?",
             "type": "main",
             "index": 0
           }
@@ -1204,76 +596,72 @@
       "main": [
         [
           {
-            "node": "Is Webhook Success?",
+            "node": "MoveEmail done",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Is Webhook Error?",
+            "node": "MoveEmail to edit (Error)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Increment Today’s Counter": {
+    "MoveEmail to edit": {
       "main": [
         [
           {
-            "node": "Counter Reserved?",
+            "node": "Send Limit Reached Email",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Send Confirmation Email": {
+    "MoveEmail done": {
       "main": [
         [
           {
-            "node": "Label Gmail Erledigt",
+            "node": "Send Confirmation Email",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Label Gmail Erledigt": {
+    "MoveEmail to edit (Error)": {
       "main": [
         [
           {
-            "node": "Remove Inbox After Success",
+            "node": "Send Error Email",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Send Error Email": {
+    "Parse AI Response into Task Fields": {
       "main": [
         [
           {
-            "node": "Label Gmail Zu bearbeiten (Error)",
+            "node": "Prepare Ticket",
             "type": "main",
             "index": 0
           }
-        ]
-      ]
-    },
-    "Label Gmail Zu bearbeiten (Error)": {
-      "main": [
+        ],
         [
           {
-            "node": "Remove Inbox After Error",
+            "node": "MoveEmail to edit (Error)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Status Poll (Every Minute)": {
+    "Schedule Trigger": {
       "main": [
         [
           {
@@ -1284,247 +672,44 @@
         ]
       ]
     },
+    "Get All Tasks": {
+      "main": [
+        [
+          {
+            "node": "Filter Status Changes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Status Changes": {
+      "main": [
+        [
+          {
+            "node": "Send Status Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Status Update": {
+      "main": [
+        [
+          {
+            "node": "Update Notified Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Status Firebase Sign In": {
       "main": [
         [
           {
-            "node": "Status Get All Tasks",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Status Get All Tasks": {
-      "main": [
-        [
-          {
-            "node": "Status Filter Changes",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Status Filter Changes": {
-      "main": [
-        [
-          {
-            "node": "Status Send Email",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Status Send Email": {
-      "main": [
-        [
-          {
-            "node": "Status Mark Notified",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Counter Reserved?": {
-      "main": [
-        [
-          {
-            "node": "Basic LLM Chain",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Is Webhook Error?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Is Valid Ticket Email?": {
-      "main": [
-        [
-          {
-            "node": "Prepare Email",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Stakeholder Webhook": {
-      "main": [
-        [
-          {
-            "node": "Validate Stakeholder Request",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Validate Stakeholder Request": {
-      "main": [
-        [
-          {
-            "node": "Is Valid Stakeholder Request?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Is Valid Stakeholder Request?": {
-      "main": [
-        [
-          {
-            "node": "Normalize Stakeholder Request",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Invalid Request Response",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Normalize Stakeholder Request": {
-      "main": [
-        [
-          {
-            "node": "Prepare Email",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Is Webhook Success?": {
-      "main": [
-        [
-          {
-            "node": "Send Webhook Confirmation Email",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Send Confirmation Email",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Is Webhook Limit?": {
-      "main": [
-        [
-          {
-            "node": "Forward Limit Webhook Request",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Send Limit Email",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Is Webhook Error?": {
-      "main": [
-        [
-          {
-            "node": "Forward Failed Webhook Request",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Send Error Email",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Send Webhook Confirmation Email": {
-      "main": [
-        [
-          {
-            "node": "Request Success Response",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Send Webhook Limit Email": {
-      "main": [
-        [
-          {
-            "node": "Request Limit Response",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Send Webhook Error Email": {
-      "main": [
-        [
-          {
-            "node": "Request Error Response",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Forward Failed Webhook Request": {
-      "main": [
-        [
-          {
-            "node": "Send Webhook Error Email",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Request Error Response",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Forward Limit Webhook Request": {
-      "main": [
-        [
-          {
-            "node": "Send Webhook Limit Email",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Request Error Response",
+            "node": "Get All Tasks",
             "type": "main",
             "index": 0
           }
@@ -1537,7 +722,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "d773c674-fe8d-4752-9718-f13cd85e3b64",
+  "versionId": "5b4609f1-9dd5-4d03-9795-9cf5beeaa5cd",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "ffd66d92064fea383f71ac6724d0dc3cd7acf999ffab2b2545183ac2705f49cf"
