@@ -552,10 +552,10 @@
 
 .modal-footer {
   position: sticky;
-  bottom: 0;
+  bottom: -20px;
   background-color: white;
-  padding-bottom: 40px;
-  padding-top: 10px;
+  padding-bottom: 10px;
+  padding-top: 20px;
   display: flex;
   justify-content: flex-end;
   gap: 10px;

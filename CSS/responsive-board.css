@@ -452,4 +452,11 @@
     margin-left: 0;
     white-space: nowrap;
   }
+  .prio-btn-container button {
+    font-size: 12px;
+  }
+  .prio-btn-container img {
+    width: 12px;
+    height: 12px;
+  }
 }
